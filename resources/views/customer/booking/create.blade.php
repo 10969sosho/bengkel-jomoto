@@ -6,6 +6,7 @@
 
 @section('content')
 <style>
+    #booking-form { touch-action: pan-x pan-y; }
     #booking-form [hidden] { display: none !important; }
 </style>
 <div class="mx-auto max-w-xl">
@@ -178,10 +179,10 @@
                 @enderror
             </section>
 
-            <div class="sticky bottom-0 z-40 mt-3 mr-11 flex flex-wrap items-center justify-center sm:mr-0 gap-2 rounded-xl border border-slate-200 bg-white p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-sm">
-                <button type="button" id="booking-back" class="hidden rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700">Kembali</button>
-                <button type="button" id="booking-next" class="hidden rounded-xl bg-lime-300 px-5 py-2.5 text-sm font-bold text-black">Lanjut</button>
-                <button type="submit" id="booking-submit" class="inline-flex items-center gap-2 rounded-xl bg-lime-300 px-5 py-2.5 text-sm font-bold text-black shadow-sm transition hover:bg-lime-400 active:scale-[.98]">
+            <div class="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-40 mt-3 grid w-full auto-cols-fr grid-flow-col gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:bottom-0">
+                <button type="button" id="booking-back" class="hidden min-h-11 min-w-0 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700">Kembali</button>
+                <button type="button" id="booking-next" class="hidden min-h-11 min-w-0 rounded-xl bg-lime-300 px-3 py-2.5 text-sm font-bold text-black">Lanjut</button>
+                <button type="submit" id="booking-submit" class="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl bg-lime-300 px-5 py-2.5 text-sm font-bold text-black shadow-sm transition hover:bg-lime-400 active:scale-[.98]">
                     <i data-lucide="send" class="h-4 w-4"></i> Kirim Booking
                 </button>
             </div>
