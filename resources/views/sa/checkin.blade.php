@@ -317,7 +317,7 @@
                 <div class="flex items-center gap-2">
                     <input type="file" name="odometer_photo" id="odo-file" accept="image/*"
                            class="w-full text-xs text-slate-500 file:mr-2 file:rounded-xl file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
-                    <input type="file" name="odometer_photo" id="odo-camera" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('odo-file').files = this.files;">
+                    <input type="file" name="odometer_photo" id="odo-camera" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('odo-file').files = this.files; document.getElementById('odo-file').dispatchEvent(new Event('change'));">
                     <button type="button" onclick="document.getElementById('odo-camera').click()"
                             class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm transition hover:bg-slate-100">
                         <i data-lucide="camera" class="h-3.5 w-3.5 text-indigo-600"></i> Kamera
@@ -331,7 +331,7 @@
                 <div class="flex items-center gap-2">
                     <input type="file" name="fuel_photo" id="fuel-file" accept="image/*"
                            class="w-full text-xs text-slate-500 file:mr-2 file:rounded-xl file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
-                    <input type="file" name="fuel_photo" id="fuel-camera" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('fuel-file').files = this.files;">
+                    <input type="file" name="fuel_photo" id="fuel-camera" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('fuel-file').files = this.files; document.getElementById('fuel-file').dispatchEvent(new Event('change'));">
                     <button type="button" onclick="document.getElementById('fuel-camera').click()"
                             class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm transition hover:bg-slate-100">
                         <i data-lucide="camera" class="h-3.5 w-3.5 text-indigo-600"></i> Kamera
@@ -438,7 +438,7 @@
                 <div class="flex items-center gap-2">
                     <input type="file" name="exterior_photos[]" id="ext-photos-file" multiple accept="image/*"
                            class="text-xs text-slate-500 file:mr-2 file:rounded-xl file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-lime-300">
-                    <input type="file" name="exterior_photos[]" id="ext-photos-cam" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('ext-photos-file').files = this.files;">
+                    <input type="file" name="exterior_photos[]" id="ext-photos-cam" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('ext-photos-file').files = this.files; document.getElementById('ext-photos-file').dispatchEvent(new Event('change'));">
                     <button type="button" onclick="document.getElementById('ext-photos-cam').click()"
                             class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-100">
                         <i data-lucide="camera" class="h-3.5 w-3.5 text-indigo-600"></i> Kamera
@@ -488,6 +488,7 @@
 
 <script>
     const checkinForm = document.querySelector('form[action="{{ route('sa.checkin.store') }}"]');
+    const imageInputs = checkinForm.querySelectorAll('input[type="file"][accept="image/*"]:not(.hidden)');
     const validationSummary = document.getElementById('checkin-validation-summary');
     const offsiteAddress = checkinForm.querySelector('[name="offsite_address"]');
 
@@ -515,6 +516,62 @@
         validationSummary.classList.remove('hidden');
         validationSummary.scrollIntoView({ behavior: 'smooth', block: 'center' });
         invalidFields[0].focus({ preventScroll: true });
+    });
+
+    async function compressImage(file) {
+        if (file.size <= 300 * 1024) {
+            return file;
+        }
+
+        const image = await createImageBitmap(file);
+        const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(image.width * scale);
+        canvas.height = Math.round(image.height * scale);
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        image.close();
+
+        for (const quality of [0.72, 0.58, 0.45]) {
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+            if (blob && blob.size <= 300 * 1024) {
+                return new File([blob], file.name.replace(/\.[^.]+$/, '.webp'), { type: 'image/webp' });
+            }
+        }
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.35));
+        return new File([blob], file.name.replace(/\.[^.]+$/, '.webp'), { type: 'image/webp' });
+    }
+
+    imageInputs.forEach((input) => {
+        input.addEventListener('change', async () => {
+            if (input.name === 'exterior_photos[]' && input.files.length > 6) {
+                input.value = '';
+                alert('Maksimal 6 foto kondisi kendaraan. Pilih foto yang paling mewakili kondisi motor.');
+                return;
+            }
+
+            if (!input.files.length) {
+                return;
+            }
+
+            const submitButton = checkinForm.querySelector('button[type="submit"]');
+            submitButton.disabled = true;
+            submitButton.dataset.originalText ??= submitButton.innerText;
+            submitButton.innerText = 'Mengecilkan foto...';
+
+            try {
+                const files = await Promise.all(Array.from(input.files, compressImage));
+                const transfer = new DataTransfer();
+                files.forEach((file) => transfer.items.add(file));
+                input.files = transfer.files;
+            } catch (error) {
+                alert('Foto tidak dapat diproses. Coba pilih foto lain dengan format JPG atau PNG.');
+                input.value = '';
+            } finally {
+                submitButton.disabled = false;
+                submitButton.innerText = submitButton.dataset.originalText;
+            }
+        });
     });
 
     const customerSelect = document.getElementById('customer_select');
