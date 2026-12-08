@@ -5,26 +5,24 @@
 @section('page_icon', 'calendar-plus')
 
 @section('content')
-<a href="{{ route('customer.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 transition hover:text-slate-800">
-    <i data-lucide="arrow-left" class="h-4 w-4"></i> Kembali ke portal servis
-</a>
+<style>
+    #booking-form [hidden] { display: none !important; }
+    @media (max-width: 639px) {
+        body:has(#booking-form) > a[href="https://web.whatsapp.com/"] { bottom: 5rem; }
+    }
+</style>
+<div class="mx-auto max-w-xl">
+    <a href="{{ route('customer.index') }}" class="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-slate-800">
+        <i data-lucide="arrow-left" class="h-4 w-4"></i> Portal servis
+    </a>
 
-<div class="mx-auto mt-4 max-w-3xl">
-    <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
-        <div class="flex items-center gap-3">
-            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-lime-300 text-black shadow-[0_4px_14px_rgba(163,230,53,.35)]">
-                <i data-lucide="calendar-plus" class="h-5 w-5"></i>
-            </span>
-            <div>
-                <h1 class="text-xl font-bold text-slate-900">Booking Servis Baru</h1>
-                <p class="text-sm text-slate-500">Pilih motor, tulis keluhan, dan tentukan layanan yang dibutuhkan.</p>
-            </div>
-        </div>
-
-        <form method="POST" action="{{ route('customer.orders.store') }}" enctype="multipart/form-data" class="mt-6 space-y-5">
+    <form id="booking-form" class="space-y-2" method="POST" action="{{ route('customer.orders.store') }}" enctype="multipart/form-data">
             @csrf
+            <div id="booking-progress" class="mb-2 text-sm font-semibold text-slate-600" aria-live="polite"></div>
+            <p id="booking-step-error" class="mb-2 hidden rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800" role="alert"></p>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <section data-booking-step class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h2 tabindex="-1" class="text-lg font-bold text-slate-900">Kendaraan</h2>
                 <div>
                     <label class="mb-1.5 block text-sm font-semibold text-slate-700">Kendaraan <span class="text-red-500">*</span></label>
                     <select name="vehicle_id" id="booking-vehicle" required
@@ -50,6 +48,12 @@
                            class="w-full rounded-2xl border-slate-200 bg-slate-50 px-3.5 py-3 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
                 </div>
 
+                <div id="booking-coupon" class="hidden rounded-2xl border border-lime-200 bg-lime-50 p-3 text-sm font-bold text-lime-800 sm:col-span-2"></div>
+
+            </section>
+
+            <section data-booking-step class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h2 tabindex="-1" class="text-lg font-bold text-slate-900">Jadwal dan lokasi</h2>
                 <div>
                     <label class="mb-1.5 block text-sm font-semibold text-slate-700">Tanggal Booking Servis <span class="text-red-500">*</span></label>
                     <input type="date" name="booking_date" id="booking-date" required
@@ -67,6 +71,10 @@
                     </select>
                 </div>
 
+            </section>
+
+            <section data-booking-step class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h2 tabindex="-1" class="text-lg font-bold text-slate-900">Faktur pajak</h2>
                 <div class="sm:col-span-2 rounded-2xl border border-slate-200/80 bg-slate-50 p-4">
                     <label class="mb-1.5 block text-sm font-semibold text-slate-700">Kebutuhan Faktur Pajak <span class="text-red-500">*</span></label>
                     <div class="grid gap-3 sm:grid-cols-2">
@@ -87,8 +95,10 @@
                     </div>
                 </div>
 
-                <div id="booking-coupon" class="hidden rounded-2xl border border-lime-200 bg-lime-50 p-3 text-sm font-bold text-lime-800 sm:col-span-2"></div>
+            </section>
 
+            <section data-booking-step data-booking-home-step class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h2 tabindex="-1" class="text-lg font-bold text-slate-900">Alamat Home Service</h2>
                 <div id="booking-home" class="hidden space-y-2 rounded-2xl border border-lime-200 bg-lime-50 p-4 sm:col-span-2">
                     <div>
                         <label class="mb-1 block text-sm font-semibold text-lime-900">Alamat Service Panggilan <span class="text-red-500">*</span></label>
@@ -103,25 +113,29 @@
                     <p class="text-xs font-semibold text-lime-700">Biaya kunjungan ditentukan oleh Sales Adviser saat memproses booking Anda.</p>
                 </div>
 
+            </section>
+
+            <section data-booking-step class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h2 tabindex="-1" class="text-lg font-bold text-slate-900">Keluhan motor</h2>
                 <div class="sm:col-span-2">
                     <label class="mb-1.5 block text-sm font-semibold text-slate-700">Keluhan Motor <span class="text-red-500">*</span></label>
                     <textarea name="customer_complaint" rows="3" required placeholder="Contoh: motor sering mati mendadak, rem depan bunyi..."
                               class="w-full rounded-2xl border-slate-200 bg-slate-50 px-3.5 py-3 text-sm outline-none transition focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">{{ old('customer_complaint') }}</textarea>
                 </div>
-            </div>
+            </section>
 
-            <div>
-                <label class="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Katalog Layanan <span class="text-red-500">*</span>
-                </label>
+            <section data-booking-step data-booking-services class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h2 tabindex="-1" class="text-lg font-bold text-slate-900">Pilih layanan servis</h2>
+
                 <p class="mb-2 text-xs text-slate-400">Pilih layanan servis yang dibutuhkan pada kendaraan Anda. Estimasi biaya akhir akan dikonfirmasi lewat lembar estimasi oleh Sales Adviser.</p>
                 <div class="grid gap-2 sm:grid-cols-2">
-                    @foreach($pricelists->groupBy('category') as $category => $rows)
-                        <div class="rounded-2xl border border-slate-200/80 bg-slate-50 p-4 sm:col-span-2">
-                            <div class="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">{{ $rows->first()->categoryLabel() }}</div>
+                    @forelse($pricelists->groupBy('category') as $rows)
+                        @foreach($rows->chunk(3) as $servicePage)
+                        <div data-service-page class="rounded-2xl border border-slate-200/80 bg-slate-50 p-2.5 sm:col-span-2">
+                            <div class="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">{{ $rows->first()->categoryLabel() }}</div>
                             <div class="grid gap-2 sm:grid-cols-2">
-                                @foreach($rows as $pricelist)
-                                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200/80 bg-white p-3 text-xs text-slate-700 transition hover:border-lime-400 hover:ring-2 hover:ring-lime-100">
+                                @foreach($servicePage as $pricelist)
+                                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200/80 bg-white p-2.5 text-xs text-slate-700 transition hover:border-lime-400 hover:ring-2 hover:ring-lime-100">
                                         <input type="checkbox" name="requested_services[]" value="{{ $pricelist->id }}"
                                                @checked(in_array((string) $pricelist->id, array_map('strval', old('requested_services', []))))
                                                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-lime-500 focus:ring-lime-400">
@@ -133,21 +147,29 @@
                                 @endforeach
                             </div>
                         </div>
-                    @endforeach
+                        @endforeach
+                    @empty
+                        <p class="text-sm text-slate-600">Belum ada layanan yang tersedia.</p>
+                    @endforelse
                 </div>
+                <div id="booking-catalog-nav" class="hidden flex-wrap items-center justify-between gap-2 text-sm">
+                    <button type="button" id="booking-catalog-prev" class="rounded-lg border border-slate-200 px-2 py-2 disabled:opacity-40">‹ Sebelumnya</button>
+                    <span id="booking-catalog-page" aria-live="polite"></span>
+                    <button type="button" id="booking-catalog-next" class="rounded-lg border border-slate-200 px-2 py-2 disabled:opacity-40">Lainnya ›</button>
+                </div>
+                <p id="booking-services-count" class="text-xs font-semibold text-slate-600" aria-live="polite"></p>
                 @error('requested_services')
                     <p class="mt-1.5 text-xs font-semibold text-red-500">{{ $message }}</p>
                 @enderror
-            </div>
+            </section>
 
-            <div>
-                <label class="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Foto STNK Kendaraan <span class="text-red-500">*</span>
-                </label>
+            <section data-booking-step class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h2 tabindex="-1" class="text-lg font-bold text-slate-900">Foto STNK kendaraan</h2>
+
                 <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="file" name="stnk_photo" accept="image/*" capture="environment" id="stnk-camera-input" class="hidden" onchange="document.getElementById('stnk-file-input').files = this.files; updatePhotoLabel(this);">
+                    <input type="file" accept="image/*" capture="environment" id="stnk-camera-input" class="hidden" onchange="document.getElementById('stnk-file-input').files = this.files;">
                     <input type="file" name="stnk_photo" accept="image/png,image/jpeg,image/webp" id="stnk-file-input" required
-                           class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-lime-300">
+                           class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-lime-300">
                     <button type="button" onclick="document.getElementById('stnk-camera-input').click()"
                             class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-100">
                         <i data-lucide="camera" class="h-4 w-4 text-indigo-600"></i> Ambil Foto Kamera
@@ -157,16 +179,16 @@
                 @error('stnk_photo')
                     <p class="mt-1 text-xs font-semibold text-red-500">{{ $message }}</p>
                 @enderror
-            </div>
+            </section>
 
-            <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
-                <a href="{{ route('customer.index') }}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">Batal</a>
-                <button class="inline-flex items-center gap-2 rounded-xl bg-lime-300 px-5 py-2.5 text-sm font-bold text-black shadow-sm transition hover:bg-lime-400 active:scale-[.98]">
+            <div class="sticky bottom-0 z-40 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-sm">
+                <button type="button" id="booking-back" class="hidden rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700">Kembali</button>
+                <button type="button" id="booking-next" class="ml-auto hidden rounded-xl bg-lime-300 px-5 py-2.5 text-sm font-bold text-black">Lanjut</button>
+                <button type="submit" id="booking-submit" class="ml-auto inline-flex items-center gap-2 rounded-xl bg-lime-300 px-5 py-2.5 text-sm font-bold text-black shadow-sm transition hover:bg-lime-400 active:scale-[.98]">
                     <i data-lucide="send" class="h-4 w-4"></i> Kirim Booking
                 </button>
             </div>
-        </form>
-    </div>
+    </form>
 </div>
 
 <script>
@@ -202,9 +224,113 @@
     });
 
     const presetVehicle = new URLSearchParams(location.search).get('vehicle_id');
-    if (presetVehicle) bookingVehicle.value = presetVehicle;
-    if (bookingVehicle.value) bookingVehicle.dispatchEvent(new Event('change'));
+    if (presetVehicle && !@js(session()->hasOldInput('vehicle_id'))) {
+        bookingVehicle.value = presetVehicle;
+        bookingVehicle.dispatchEvent(new Event('change'));
+    }
+    updateCoupon();
     bookingLocation.dispatchEvent(new Event('change'));
+    const bookingForm = document.getElementById('booking-form');
+    const bookingSteps = Array.from(bookingForm.querySelectorAll('[data-booking-step]'));
+    const bookingBack = document.getElementById('booking-back');
+    const bookingNext = document.getElementById('booking-next');
+    const bookingSubmit = document.getElementById('booking-submit');
+    const bookingProgress = document.getElementById('booking-progress');
+    const bookingStepError = document.getElementById('booking-step-error');
+    const serviceChoices = Array.from(bookingForm.querySelectorAll('[name="requested_services[]"]'));
+    const servicePages = Array.from(bookingForm.querySelectorAll('[data-service-page]'));
+    const catalogPrev = document.getElementById('booking-catalog-prev');
+    const catalogNext = document.getElementById('booking-catalog-next');
+    let activeStep = bookingSteps[0];
+    let catalogPage = 0;
+
+    const availableSteps = () => bookingSteps.filter((step) =>
+        !step.hasAttribute('data-booking-home-step') || bookingLocation.value === 'offsite'
+    );
+
+    function showBookingStep(step, focusHeading = true) {
+        const steps = availableSteps();
+        const index = steps.indexOf(step);
+        activeStep = step;
+        bookingSteps.forEach((section) => { section.hidden = section !== step; });
+        bookingBack.classList.toggle('hidden', index === 0);
+        bookingNext.classList.toggle('hidden', index === steps.length - 1);
+        bookingSubmit.hidden = index !== steps.length - 1;
+        bookingProgress.textContent = 'Langkah ' + (index + 1) + ' dari ' + steps.length;
+        bookingStepError.classList.add('hidden');
+        if (focusHeading) {
+            window.scrollTo(0, 0);
+            step.querySelector('h2').focus({ preventScroll: true });
+        }
+    }
+
+    function showCatalogPage(index) {
+        catalogPage = index;
+        servicePages.forEach((page, pageIndex) => { page.hidden = pageIndex !== index; });
+        catalogPrev.disabled = index === 0;
+        catalogNext.disabled = index >= servicePages.length - 1;
+        document.getElementById('booking-catalog-page').textContent = (index + 1) + ' / ' + servicePages.length;
+    }
+
+    const updateServicesCount = () => {
+        document.getElementById('booking-services-count').textContent =
+            serviceChoices.filter((input) => input.checked).length + ' layanan dipilih';
+    };
+    serviceChoices.forEach((input) => input.addEventListener('change', updateServicesCount));
+    updateServicesCount();
+    if (servicePages.length > 1) {
+        const catalogNav = document.getElementById('booking-catalog-nav');
+        catalogNav.classList.replace('hidden', 'flex');
+        catalogPrev.addEventListener('click', () => showCatalogPage(catalogPage - 1));
+        catalogNext.addEventListener('click', () => showCatalogPage(catalogPage + 1));
+        showCatalogPage(0);
+    }
+
+    function validateBookingStep(step) {
+        const invalid = step.querySelector(':invalid');
+        const missingService = step.hasAttribute('data-booking-services') &&
+            !serviceChoices.some((input) => input.checked);
+
+        if (!invalid && !missingService) return true;
+
+        if (step !== activeStep) showBookingStep(step);
+        if (invalid) {
+            invalid.reportValidity();
+        } else {
+            bookingStepError.textContent = 'Pilih minimal satu layanan servis sebelum melanjutkan.';
+            bookingStepError.classList.remove('hidden');
+        }
+        return false;
+    }
+
+    bookingBack.addEventListener('click', () => {
+        const steps = availableSteps();
+        showBookingStep(steps[steps.indexOf(activeStep) - 1]);
+    });
+    bookingNext.addEventListener('click', () => {
+        if (validateBookingStep(activeStep)) {
+            const steps = availableSteps();
+            showBookingStep(steps[steps.indexOf(activeStep) + 1]);
+        }
+    });
+    bookingForm.addEventListener('submit', (event) => {
+        if (activeStep !== availableSteps().at(-1)) {
+            event.preventDefault();
+            bookingNext.click();
+        } else if (!availableSteps().every(validateBookingStep)) {
+            event.preventDefault();
+        }
+    });
+
+    const errorFields = @js(array_keys($errors->getMessages()));
+    const firstErrorStep = availableSteps().find((step) =>
+        Array.from(step.querySelectorAll('[name]')).some((field) =>
+            errorFields.some((name) => name.split('.')[0] === field.name.replace(/\[\]$/, ''))
+        )
+    );
+    bookingForm.noValidate = true;
+    showBookingStep(firstErrorStep || activeStep, false);
+
     if (window.lucide) lucide.createIcons();
 </script>
 @endsection
