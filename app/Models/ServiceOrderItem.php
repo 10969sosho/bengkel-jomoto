@@ -38,12 +38,13 @@ class ServiceOrderItem extends Model
             return $this->category;
         }
         if ($this->item_type === 'sparepart') {
-            return 'Sparepart';
+            return 'Item';
         }
         if ($this->item_type === 'sub_material') {
             return 'Sub-Material';
         }
-        $pricelist = \App\Models\ServicePricelist::where('service_name', $this->item_name)->first();
+        $pricelist = ServicePricelist::where('service_name', $this->item_name)->first();
+
         return $pricelist ? $pricelist->categoryLabel() : 'Mesin';
     }
 
@@ -55,6 +56,7 @@ class ServiceOrderItem extends Model
         if ($this->item_type === 'service') {
             return 'G';
         }
+
         return '-';
     }
 
@@ -67,7 +69,7 @@ class ServiceOrderItem extends Model
     {
         return match ($this->item_type) {
             'service' => 'Jasa',
-            'sparepart' => 'Sparepart',
+            'sparepart' => 'Item',
             default => 'Sub-Material',
         };
     }

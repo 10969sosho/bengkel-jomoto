@@ -78,6 +78,30 @@ class TechnicianTimerPauseTest extends TestCase
         $this->assertNull($order->workLogs()->latest('id')->first()->stopped_at);
     }
 
+    public function test_sa_timer_stays_at_the_final_duration_after_technician_completes_work(): void
+    {
+        $technician = $this->user('Agus Pratama', 'teknisi');
+        $sa = $this->user('Rina Wulandari', 'sa');
+        $order = $this->order($technician);
+
+        $this->freezeTime();
+        $this->actingAs($technician)->post(route('teknisi.timer', $order), ['action' => 'start'])
+            ->assertSessionHas('success');
+        $log = $order->workLogs()->sole();
+        $this->travel(3)->minutes();
+
+        $this->actingAs($sa)->getJson(route('sa.workTimer', $order))
+            ->assertOk()->assertJsonPath('working', true)->assertJsonPath('elapsed', 180);
+        $this->actingAs($technician)->post(route('teknisi.complete', $order))->assertSessionHas('success');
+        $this->travel(2)->minutes();
+
+        $this->actingAs($sa)->getJson(route('sa.workTimer', $order))
+            ->assertOk()->assertJsonPath('working', false)->assertJsonPath('elapsed', 180)
+            ->assertJsonPath("logs.{$log->id}.running", false);
+        $this->get(route('sa.show', $order))
+            ->assertOk()->assertSee('00:03:00')->assertDontSee('● Berjalan');
+    }
+
     private function user(string $name, string $role): User
     {
         return User::create([

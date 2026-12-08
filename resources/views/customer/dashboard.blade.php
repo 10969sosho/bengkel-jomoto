@@ -106,15 +106,39 @@
                         </div>
                     @endforeach
                     @if($order->acceptsServiceAdditions())
-                        <details @if($errors->has('description') && old('addition_order') == $order->id) open @endif>
+                        <details @if($errors->hasAny(['addition_services', 'addition_services.*']) && old('addition_order') == $order->id) open @endif>
                             <summary class="cursor-pointer py-2 text-sm font-bold text-slate-900">Tambah Servis ke WO Ini</summary>
                             <form method="POST" action="{{ route('customer.additions.store', $order) }}" class="grid gap-2">
                                 @csrf
                                 <input type="hidden" name="addition_order" value="{{ $order->id }}">
-                                <label for="addition-{{ $order->id }}" class="text-sm font-semibold">Pekerjaan yang diminta</label>
-                                <textarea id="addition-{{ $order->id }}" name="description" rows="2" maxlength="240" required
-                                          class="w-full rounded-xl border border-slate-200 px-3 py-2 text-base">{{ old('addition_order') == $order->id ? old('description') : '' }}</textarea>
-                                <button class="min-h-11 rounded-xl bg-lime-300 px-3 text-center text-sm font-bold text-slate-900">Kirim Permintaan ke SA</button>
+                                <fieldset class="grid gap-2">
+                                    <legend class="mb-2 text-sm font-semibold">Pilih layanan tambahan</legend>
+                                    @forelse($additionPricelists as $services)
+                                        <details class="rounded-xl border border-slate-200 bg-slate-50 p-2.5"
+                                                 @if(old('addition_order') == $order->id && $services->pluck('id')->intersect((array) old('addition_services'))->isNotEmpty()) open @endif>
+                                            <summary class="cursor-pointer text-sm font-semibold">{{ $services->first()->categoryLabel() }}</summary>
+                                            <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                                                @foreach($services as $service)
+                                                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-2.5 text-sm">
+                                                        <input type="checkbox" name="addition_services[]" value="{{ $service->id }}"
+                                                               @checked(old('addition_order') == $order->id && in_array($service->id, (array) old('addition_services')))
+                                                               class="mt-0.5 h-4 w-4 rounded border-slate-300 text-lime-500">
+                                                        <span>
+                                                            <span class="block font-semibold">{{ $service->service_name }}</span>
+                                                            <span class="block text-xs text-slate-500">Estimasi acuan: Rp {{ number_format($service->price) }}</span>
+                                                        </span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                        </details>
+                                    @empty
+                                        <p class="text-sm text-slate-600">Belum ada layanan yang tersedia.</p>
+                                    @endforelse
+                                </fieldset>
+                                @if(old('addition_order') == $order->id && $errors->hasAny(['addition_services', 'addition_services.*']))
+                                    <p role="alert" class="text-sm text-rose-700">{{ $errors->first('addition_services') ?: $errors->first('addition_services.*') }}</p>
+                                @endif
+                                <button @disabled($additionPricelists->isEmpty()) class="min-h-11 rounded-xl bg-lime-300 px-3 text-center text-sm font-bold text-slate-900 disabled:opacity-50">Kirim Permintaan ke SA</button>
                             </form>
                         </details>
                     @endif

@@ -208,8 +208,8 @@
                 <div class="border-b border-slate-50 py-1.5 last:border-0">
                     <div class="flex items-center justify-between text-sm">
                         <span class="text-slate-500">{{ $log->started_at->format('d/m/Y H:i') }}</span>
-                        <span class="font-semibold {{ $log->isOpen() ? 'text-indigo-600' : 'text-slate-700' }}">
-                            @if($log->isOpen()) ● Berjalan @else {{ gmdate('H:i:s', $log->duration_seconds) }} @endif
+                        <span data-work-log="{{ $log->id }}" class="font-semibold {{ $serviceOrder->isWorkLogRunning($log) ? 'text-indigo-600' : 'text-slate-700' }}">
+                            @if($serviceOrder->isWorkLogRunning($log)) ● Berjalan @else {{ gmdate('H:i:s', $serviceOrder->workLogSeconds($log)) }} @endif
                         </span>
                     </div>
                     @if($log->pause_reason)
@@ -240,11 +240,12 @@
                             </span>
                             Lembar Estimasi Biaya
                         </h2>
-                        <p class="mt-1 text-xs text-slate-500">Jasa dari pricelist · Sparepart HET · Sub-Material custom (open item).</p>
+                        <p class="mt-1 text-xs text-slate-500">Tambahkan jasa, sub-material, atau item seperti oli dan sparepart.</p>
                     </div>
                     <div class="flex flex-wrap gap-1.5">
                         <button type="button" onclick="addRow('service')" class="rounded-xl bg-lime-50 px-3 py-2 text-xs font-bold text-lime-700 transition hover:bg-lime-100 active:scale-95">+ Jasa</button>
                         <button type="button" onclick="addRow('sub_material')" class="rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700 transition hover:bg-amber-100 active:scale-95">+ Sub-Material</button>
+                        <button type="button" onclick="addRow('sparepart')" class="rounded-xl bg-sky-50 px-3 py-2 text-xs font-bold text-sky-700 transition hover:bg-sky-100 active:scale-95">+ Item</button>
                     </div>
                 </div>
 
@@ -254,7 +255,7 @@
                             <div class="max-w-xl">
                                 <div class="font-bold text-emerald-900">Tahap 8 — Pemeriksaan Akhir: Sesuaikan Estimasi Biaya</div>
                                 <p class="mt-0.5 text-xs text-emerald-700">
-                                    Ubah item jasa/sparepart, qty, harga, atau diskon bila ada selisih hasil pemeriksaan.
+                                    Ubah rincian jasa, sub-material, item, atau diskon bila ada selisih hasil pemeriksaan.
                                     Subtotal, diskon, PPN, dan total dihitung ulang otomatis, lalu invoice diterbitkan dari estimasi terbaru.
                                 </p>
                             </div>
@@ -356,7 +357,7 @@
 
                     <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
                         <div class="space-y-2">
-                            <div class="text-xs text-slate-400" id="empty-hint">Belum ada item — tambahkan minimal 1 jasa/sparepart/sub-material.</div>
+                            <div class="text-xs text-slate-400" id="empty-hint">Belum ada item — tambahkan minimal 1 jasa, sub-material, atau item.</div>
                             <div class="max-w-xs">
                                 <label class="block text-xs font-semibold text-slate-600">Diskon Tambahan Global (Opsional)</label>
                                 <div class="relative mt-1">
@@ -448,17 +449,6 @@
                     </div>
                 </form>
 
-                <div class="mt-3 rounded-2xl bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-500">
-                    <b class="text-slate-700">Data pricelist:</b><br>
-                    @foreach($pricelists->groupBy('category') as $cat => $rows)
-                        <span class="mr-2 font-semibold text-slate-600">{{ $rows->first()->categoryLabel() }}:</span>
-                        {{ $rows->map(fn($p) => $p->service_name.' ('.($p->actionPrices() !== []
-                            ? collect($p->actionPrices())->map(fn($price, $action) => $action.' Rp '.number_format($price))->join(' · ')
-                            : 'Rp '.number_format($p->price)).')')->join(' · ') }}<br>
-                    @endforeach
-                    <b class="text-slate-600">Sub-material:</b>
-                    {{ $subMaterials->map(fn($s) => $s->name.' (Rp '.number_format($s->default_price).')')->join(' · ') }}
-                </div>
                 @endif
                 </div>
             </div>
@@ -851,7 +841,7 @@
         return `
             <td class="py-2 pr-2 align-top text-center text-slate-400">-</td>
             <td class="py-2 pr-2 align-top">
-                <input required name="items[${idx}][item_name]" value="${escapeHtml(item.item_name)}" placeholder="Nama sparepart (HET)"
+                <input required name="items[${idx}][item_name]" value="${escapeHtml(item.item_name)}" placeholder="Nama item (contoh: Oli Mesin)"
                     class="w-full rounded-lg border-slate-200 bg-slate-50 px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-lime-200">
                 <input type="hidden" name="items[${idx}][free_reason]" class="free-reason" value="${escapeHtml(item.free_reason)}">
             </td>
@@ -877,7 +867,7 @@
         const tr = document.createElement('tr');
         tr.dataset.type = type;
 
-        const label = type === 'service' ? 'Jasa' : (type === 'sparepart' ? 'Sparepart' : 'Sub-Material');
+        const label = type === 'service' ? 'Jasa' : (type === 'sparepart' ? 'Item' : 'Sub-Material');
         const labelClass = type === 'service' ? 'bg-indigo-50 text-indigo-700'
             : (type === 'sparepart' ? 'bg-sky-50 text-sky-700' : 'bg-amber-50 text-amber-700');
         const cells = type === 'service' ? serviceCells(idx, item)
@@ -1076,15 +1066,37 @@
 </script>
 @endif
 
-@if($serviceOrder->elapsedSeconds() > 0)
+@if($serviceOrder->status === 'working' && $serviceOrder->workLogs->isNotEmpty())
 <script>
-    const elapsedBase = {{ $serviceOrder->elapsedSeconds() }};
-    const elapsedStartedAt = Date.now();
-    const tick = () => {
-        const el = document.getElementById('total-elapsed');
-        if (el) el.textContent = new Date((elapsedBase + Math.floor((Date.now() - elapsedStartedAt) / 1000)) * 1000).toISOString().substr(11, 8);
-    };
-    setInterval(tick, 1000);
+    {
+        const url = @js(route('sa.workTimer', $serviceOrder));
+        const formatDuration = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+            .map(part => String(part).padStart(2, '0')).join(':');
+        const updateTimer = async () => {
+            try {
+                if (!document.hidden) {
+                    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+                    if (response.status === 401 || response.status === 403) return;
+                    if (response.ok) {
+                        const timer = await response.json();
+                        document.getElementById('total-elapsed').textContent = formatDuration(timer.elapsed);
+                        document.querySelectorAll('[data-work-log]').forEach(element => {
+                            const log = timer.logs[element.dataset.workLog];
+                            if (!log) return;
+                            element.textContent = log.running ? '● Berjalan' : formatDuration(log.elapsed);
+                            element.classList.toggle('text-indigo-600', log.running);
+                            element.classList.toggle('text-slate-700', !log.running);
+                        });
+                        if (!timer.working) return;
+                    }
+                }
+            } catch {
+                // Keep the last server time visible while the connection recovers.
+            }
+            setTimeout(updateTimer, 3000);
+        };
+        setTimeout(updateTimer, 3000);
+    }
 </script>
 @endif
 @endsection

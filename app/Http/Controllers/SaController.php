@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\JomotoCustomerSyncService;
 use App\Services\WhatsAppService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -163,6 +164,22 @@ class SaController extends Controller
 
         return view('sa.show', compact('serviceOrder', 'pricelists', 'subMaterials', 'technicians', 'suggestedItems'))
             ->with('pricelistNames', ServicePricelist::pluck('service_name', 'id')->all());
+    }
+
+    public function workTimer(ServiceOrder $serviceOrder): JsonResponse
+    {
+        $serviceOrder->load('workLogs');
+
+        return response()->json([
+            'working' => $serviceOrder->status === 'working',
+            'elapsed' => $serviceOrder->elapsedSeconds(),
+            'logs' => $serviceOrder->workLogs->mapWithKeys(fn ($log) => [
+                $log->id => [
+                    'running' => $serviceOrder->isWorkLogRunning($log),
+                    'elapsed' => $serviceOrder->workLogSeconds($log),
+                ],
+            ]),
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function storeVehicle(Request $request, User $customer): RedirectResponse

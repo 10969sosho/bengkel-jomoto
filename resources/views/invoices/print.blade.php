@@ -112,7 +112,7 @@
     <div class="mt-4 flex justify-end">
         <dl class="receipt-totals w-full space-y-2 rounded-xl bg-slate-50 p-3 text-sm sm:max-w-xs print:max-w-xs">
             <div><dt class="text-slate-500">Total Jasa</dt><dd class="font-semibold">Rp {{ number_format($invoice->total_services) }}</dd></div>
-            <div><dt class="text-slate-500">Total Sparepart</dt><dd class="font-semibold">Rp {{ number_format($invoice->total_spareparts) }}</dd></div>
+            <div><dt class="text-slate-500">Total Item</dt><dd class="font-semibold">Rp {{ number_format($invoice->total_spareparts) }}</dd></div>
             <div><dt class="text-slate-500">Total Sub-Material</dt><dd class="font-semibold">Rp {{ number_format($invoice->total_submaterials) }}</dd></div>
             @if($invoice->discount_amount > 0)
                 <div class="text-emerald-700"><dt>Diskon</dt><dd class="font-semibold">- Rp {{ number_format($invoice->discount_amount) }}</dd></div>

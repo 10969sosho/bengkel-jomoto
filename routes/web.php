@@ -39,6 +39,7 @@ Route::middleware('role:sa')->prefix('sa')->name('sa.')->group(function () {
     Route::get('/payments', [SaController::class, 'payments'])->name('payments.index');
     Route::post('/payments/{invoice}/pay', [InvoiceController::class, 'pay'])->name('payments.pay');
     Route::get('/wo/{serviceOrder}', [SaController::class, 'show'])->name('show');
+    Route::get('/wo/{serviceOrder}/work-timer', [SaController::class, 'workTimer'])->name('workTimer');
     Route::post('/wo/{serviceOrder}/assign', [SaController::class, 'assign'])->name('assign');
     Route::post('/wo/{serviceOrder}/estimate', [SaController::class, 'estimate'])->name('estimate');
     Route::post('/wo/{serviceOrder}/approve', [SaController::class, 'approve'])->name('approve');

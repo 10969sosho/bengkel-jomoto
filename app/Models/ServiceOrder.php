@@ -353,13 +353,25 @@ class ServiceOrder extends Model
         return null;
     }
 
+    public function isWorkLogRunning(WorkLog $log): bool
+    {
+        return $this->status === 'working' && $log->isOpen();
+    }
+
+    public function workLogSeconds(WorkLog $log): int
+    {
+        if (! $log->isOpen()) {
+            return (int) $log->duration_seconds;
+        }
+
+        $end = $this->isWorkLogRunning($log) ? now() : $this->actual_completion;
+
+        return $end ? (int) max(0, $log->started_at->diffInSeconds($end)) : 0;
+    }
+
     public function elapsedSeconds(): int
     {
-        return (int) $this->workLogs()->sum('duration_seconds')
-            + (int) $this->workLogs()
-                ->whereNull('stopped_at')
-                ->get()
-                ->sum(fn (WorkLog $log) => $log->started_at->diffInSeconds(now()));
+        return (int) $this->workLogs->sum(fn (WorkLog $log) => $this->workLogSeconds($log));
     }
 
     public function reminderMessage(): string

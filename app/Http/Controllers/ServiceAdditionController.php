@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\ServiceOrder;
+use App\Models\ServicePricelist;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ServiceAdditionController extends Controller
 {
@@ -14,8 +17,11 @@ class ServiceAdditionController extends Controller
         abort_unless($serviceOrder->customer_id === $request->user()->id, 403);
 
         $data = $request->validate([
-            'description' => ['required', 'string', 'max:240'],
-        ], [], ['description' => 'Pekerjaan tambahan']);
+            'addition_services' => ['required', 'array', 'min:1', 'max:50'],
+            'addition_services.*' => ['required', 'integer', 'distinct'],
+        ], [
+            'addition_services.required' => 'Pilih minimal satu layanan tambahan.',
+        ], ['addition_services.*' => 'Layanan tambahan']);
 
         return DB::transaction(function () use ($serviceOrder, $data): RedirectResponse {
             $order = ServiceOrder::lockForUpdate()->findOrFail($serviceOrder->id);
@@ -24,7 +30,17 @@ class ServiceAdditionController extends Controller
                 return back()->with('error', 'Permintaan tambahan hanya bisa dikirim sebelum pemeriksaan akhir SA.');
             }
 
-            $order->serviceAdditions()->firstOrCreate(['description' => $data['description'], 'status' => 'pending']);
+            $services = ServicePricelist::serviceCategories()->active()->whereKey($data['addition_services'])->get();
+            if ($services->count() !== count($data['addition_services'])) {
+                throw ValidationException::withMessages(['addition_services' => 'Ada layanan yang sudah tidak tersedia. Pilih layanan lain.']);
+            }
+
+            foreach ($services as $service) {
+                $order->serviceAdditions()->firstOrCreate([
+                    'description' => Str::limit($service->service_name, 240),
+                    'status' => 'pending',
+                ]);
+            }
 
             return back()->with('success', "Permintaan tambahan untuk {$order->wo_number} dikirim ke SA.");
         });

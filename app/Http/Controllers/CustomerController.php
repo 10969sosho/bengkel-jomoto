@@ -35,8 +35,12 @@ class CustomerController extends Controller
 
         $pricelistNames = ServicePricelist::pluck('service_name', 'id')->all();
 
+        $additionPricelists = $active->contains(fn (ServiceOrder $order) => $order->acceptsServiceAdditions())
+            ? ServicePricelist::serviceCategories()->active()->orderBy('category')->orderBy('service_name')->get()->groupBy('category')
+            : collect();
+
         return view('customer.dashboard', compact(
-            'user', 'vehicles', 'active', 'history', 'pricelistNames',
+            'user', 'vehicles', 'active', 'history', 'pricelistNames', 'additionPricelists',
         ));
     }
 

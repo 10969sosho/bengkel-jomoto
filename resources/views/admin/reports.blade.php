@@ -23,7 +23,7 @@
     @foreach([
         ['Omzet Total', $revenue['total'], 'wallet-cards', 'text-lime-700', 'bg-lime-50'],
         ['Jasa Servis', $revenue['services'], 'wrench', 'text-sky-700', 'bg-sky-50'],
-        ['Sparepart (HET)', $revenue['spareparts'], 'package', 'text-indigo-700', 'bg-indigo-50'],
+        ['Item (Oli & Sparepart)', $revenue['spareparts'], 'package', 'text-indigo-700', 'bg-indigo-50'],
         ['Sub-Material Custom', $revenue['submaterials'], 'settings-2', 'text-amber-700', 'bg-amber-50'],
     ] as [$label, $amount, $icon, $color, $background])
         <div class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">

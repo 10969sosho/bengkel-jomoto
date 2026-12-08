@@ -25,7 +25,9 @@ class EstimateFinalAdjustmentTest extends TestCase
         $this->actingAs($sa)
             ->get(route('sa.show', $order))
             ->assertOk()
-            ->assertSee('Sesuaikan / Edit Estimasi Biaya');
+            ->assertSee('Sesuaikan / Edit Estimasi Biaya')
+            ->assertSee('+ Item')
+            ->assertDontSee('Data pricelist:');
 
         // SA menyesuaikan item estimasi (ubah harga, tambah item, diskon global).
         $this->actingAs($sa)

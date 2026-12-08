@@ -6,7 +6,6 @@ use App\Models\Inspection;
 use App\Models\Invoice;
 use App\Models\ServiceAddition;
 use App\Models\ServiceOrder;
-use App\Models\WorkLog;
 use App\Services\WhatsAppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -126,59 +125,67 @@ class TeknisiController extends Controller
         $this->guard($serviceOrder);
 
         $action = $request->input('action');
-        $openLog = $serviceOrder->workLogs()->whereNull('stopped_at')->latest('id')->first();
+        $startedOrder = null;
 
-        if ($action === 'start') {
-            if ($openLog === null) {
-                $resuming = $serviceOrder->status === 'working';
+        $response = DB::transaction(function () use ($request, $serviceOrder, $action, &$startedOrder): RedirectResponse {
+            $order = ServiceOrder::lockForUpdate()->findOrFail($serviceOrder->id);
+            $this->guard($order);
 
-                if (! $resuming && ($serviceOrder->status !== 'approved' || ! $serviceOrder->inspection()->exists())) {
+            if ($action === 'start') {
+                $resuming = $order->status === 'working';
+                if (! $resuming && ($order->status !== 'approved' || ! $order->inspection()->exists())) {
                     return back()->with('error', 'Timer hanya bisa dimulai setelah estimasi di-ACC customer dan pemeriksaan selesai.');
                 }
 
-                WorkLog::create([
-                    'service_order_id' => $serviceOrder->id,
-                    'technician_id' => auth()->id(),
-                    'started_at' => now(),
-                ]);
+                if (! $order->workLogs()->whereNull('stopped_at')->exists()) {
+                    $order->workLogs()->create([
+                        'technician_id' => auth()->id(),
+                        'started_at' => now(),
+                    ]);
+                }
 
                 if (! $resuming) {
-                    $serviceOrder->update([
+                    $order->update([
                         'status' => 'working',
-                        'work_start_time' => $serviceOrder->work_start_time ?? now()->format('H:i:s'),
+                        'work_start_time' => $order->work_start_time ?? now()->format('H:i:s'),
                     ]);
-
-                    app(WhatsAppService::class)->notify(
-                        $serviceOrder,
-                        'Teknisi ('.auth()->user()?->name.') telah mulai mengerjakan servis sepeda motor Anda.'
-                    );
+                    $startedOrder = $order;
                 }
 
                 return back()->with('success', $resuming ? 'Timer dilanjutkan kembali.' : 'Timer pengerjaan dimulai.');
             }
 
-            return back()->with('success', 'Timer dilanjutkan kembali.');
-        }
+            if ($action === 'pause') {
+                $openLog = $order->workLogs()->whereNull('stopped_at')->latest('id')->first();
+                if ($order->status !== 'working' || ! $openLog) {
+                    return back()->with('error', 'Timer sedang tidak berjalan, tidak ada yang bisa dijeda.');
+                }
 
-        if ($action === 'pause') {
-            if (! $openLog) {
-                return back()->with('error', 'Timer sedang tidak berjalan, tidak ada yang bisa dijeda.');
+                $data = $request->validate([
+                    'pause_reason' => ['required', 'string', 'min:5', 'max:500'],
+                ]);
+
+                $stoppedAt = now();
+                $openLog->update([
+                    'stopped_at' => $stoppedAt,
+                    'duration_seconds' => $openLog->started_at->diffInSeconds($stoppedAt),
+                    'pause_reason' => $data['pause_reason'],
+                ]);
+
+                return back()->with('success', 'Timer dijeda. Alasan jeda dicatat dalam riwayat pengerjaan.');
             }
 
-            $data = $request->validate([
-                'pause_reason' => ['required', 'string', 'min:5', 'max:500'],
-            ]);
+            return back();
+        });
 
-            $openLog->update([
-                'stopped_at' => now(),
-                'duration_seconds' => $openLog->started_at->diffInSeconds(now()),
-                'pause_reason' => $data['pause_reason'],
-            ]);
-
-            return back()->with('success', 'Timer dijeda. Alasan jeda dicatat dalam riwayat pengerjaan.');
+        if ($startedOrder) {
+            app(WhatsAppService::class)->notify(
+                $startedOrder,
+                'Teknisi ('.auth()->user()?->name.') telah mulai mengerjakan servis sepeda motor Anda.'
+            );
         }
 
-        return back();
+        return $response;
     }
 
     public function complete(Request $request, ServiceOrder $serviceOrder): RedirectResponse
@@ -215,18 +222,18 @@ class TeknisiController extends Controller
                 throw ValidationException::withMessages(['payment_method' => 'SA harus memeriksa dan menetapkan biaya akhir pekerjaan tambahan sebelum pembayaran.']);
             }
 
-            $openLog = $serviceOrder->workLogs()->whereNull('stopped_at')->latest('id')->first();
-            if ($openLog) {
+            $completedAt = now();
+            foreach ($serviceOrder->workLogs()->whereNull('stopped_at')->get() as $openLog) {
                 $openLog->update([
-                    'stopped_at' => now(),
-                    'duration_seconds' => $openLog->started_at->diffInSeconds(now()),
+                    'stopped_at' => $completedAt,
+                    'duration_seconds' => max(0, $openLog->started_at->diffInSeconds($completedAt)),
                     'notes' => $data['notes'] ?? $openLog->notes,
                 ]);
             }
 
             $serviceOrder->update([
                 'status' => 'completed',
-                'actual_completion' => now(),
+                'actual_completion' => $completedAt,
             ]);
 
             if (! empty($data['odometer'])) {
