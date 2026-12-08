@@ -317,7 +317,7 @@
                 <div class="flex items-center gap-2">
                     <input type="file" name="odometer_photo" id="odo-file" accept="image/*"
                            class="w-full text-xs text-slate-500 file:mr-2 file:rounded-xl file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
-                    <input type="file" name="odometer_photo" id="odo-camera" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('odo-file').files = this.files; document.getElementById('odo-file').dispatchEvent(new Event('change'));">
+                    <input type="file" id="odo-camera" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('odo-file').files = this.files; document.getElementById('odo-file').dispatchEvent(new Event('change'));">
                     <button type="button" onclick="document.getElementById('odo-camera').click()"
                             class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm transition hover:bg-slate-100">
                         <i data-lucide="camera" class="h-3.5 w-3.5 text-indigo-600"></i> Kamera
@@ -331,7 +331,7 @@
                 <div class="flex items-center gap-2">
                     <input type="file" name="fuel_photo" id="fuel-file" accept="image/*"
                            class="w-full text-xs text-slate-500 file:mr-2 file:rounded-xl file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
-                    <input type="file" name="fuel_photo" id="fuel-camera" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('fuel-file').files = this.files; document.getElementById('fuel-file').dispatchEvent(new Event('change'));">
+                    <input type="file" id="fuel-camera" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('fuel-file').files = this.files; document.getElementById('fuel-file').dispatchEvent(new Event('change'));">
                     <button type="button" onclick="document.getElementById('fuel-camera').click()"
                             class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm transition hover:bg-slate-100">
                         <i data-lucide="camera" class="h-3.5 w-3.5 text-indigo-600"></i> Kamera
@@ -438,7 +438,7 @@
                 <div class="flex items-center gap-2">
                     <input type="file" name="exterior_photos[]" id="ext-photos-file" multiple accept="image/*"
                            class="text-xs text-slate-500 file:mr-2 file:rounded-xl file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-lime-300">
-                    <input type="file" name="exterior_photos[]" id="ext-photos-cam" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('ext-photos-file').files = this.files; document.getElementById('ext-photos-file').dispatchEvent(new Event('change'));">
+                    <input type="file" id="ext-photos-cam" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('ext-photos-file').files = this.files; document.getElementById('ext-photos-file').dispatchEvent(new Event('change'));">
                     <button type="button" onclick="document.getElementById('ext-photos-cam').click()"
                             class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-100">
                         <i data-lucide="camera" class="h-3.5 w-3.5 text-indigo-600"></i> Kamera
