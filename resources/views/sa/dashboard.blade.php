@@ -174,6 +174,11 @@
                     <tr class="transition hover:bg-slate-50/70">
                         <td class="px-5 py-3.5">
                             <span class="font-mono text-sm font-bold text-slate-900">{{ $order->wo_number }}</span>
+                            @if($order->pending_additions_count)
+                                <a href="{{ route('sa.show', $order) }}#servis-tambahan" class="block text-xs font-bold text-amber-800">
+                                    {{ $order->pending_additions_count }} tambahan menunggu
+                                </a>
+                            @endif
                             <span class="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">{{ $order->serviceTypeLabel() }}</span>
                         </td>
                         <td class="px-5 py-3.5">

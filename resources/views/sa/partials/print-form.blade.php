@@ -23,8 +23,9 @@
     $showApprovals = $showApprovals ?? false;
 
     $items = $order->items->values();
-    $totalBiaya = (int) $items->sum(fn ($it) => $it->quantity * $it->unit_price) + (int) $order->visit_fee;
-    $totalDiskon = max((int) ($order->estimate_discount ?? 0), (int) $items->sum('discount'));
+    $billableItems = $items->where('is_free', false);
+    $totalBiaya = (int) $billableItems->sum('subtotal') + (int) $order->visit_fee;
+    $totalDiskon = max(0, (float) $order->estimate_discount - (float) $billableItems->sum('discount'));
     $totalSetelahDiskon = max(0, $totalBiaya - $totalDiskon);
     $ppn = (int) round($totalSetelahDiskon * 0.11);
     $totalKeseluruhan = $totalSetelahDiskon + $ppn;

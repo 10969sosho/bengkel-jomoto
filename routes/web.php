@@ -6,6 +6,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\SaController;
+use App\Http\Controllers\ServiceAdditionController;
 use App\Http\Controllers\TeknisiController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +41,7 @@ Route::middleware('role:sa')->prefix('sa')->name('sa.')->group(function () {
     Route::post('/wo/{serviceOrder}/assign', [SaController::class, 'assign'])->name('assign');
     Route::post('/wo/{serviceOrder}/estimate', [SaController::class, 'estimate'])->name('estimate');
     Route::post('/wo/{serviceOrder}/approve', [SaController::class, 'approve'])->name('approve');
+    Route::post('/wo/{serviceOrder}/additions/{addition}/review', [ServiceAdditionController::class, 'review'])->name('additions.review');
     Route::post('/wo/{serviceOrder}/final-check', [SaController::class, 'finalCheck'])->name('finalCheck');
     Route::post('/wo/{serviceOrder}/confirm', [SaController::class, 'confirmResult'])->name('confirm');
     Route::get('/bookings/{booking}', [SaController::class, 'showBooking'])->name('bookings.show');
@@ -60,6 +62,7 @@ Route::middleware('role:teknisi')->prefix('teknisi')->name('teknisi.')->group(fu
     Route::post('/wo/{serviceOrder}/inspect', [TeknisiController::class, 'saveInspection'])->name('inspect.save');
     Route::post('/wo/{serviceOrder}/confirm-inspection', [TeknisiController::class, 'confirmInspection'])->name('confirmInspection');
     Route::post('/wo/{serviceOrder}/timer', [TeknisiController::class, 'timer'])->name('timer');
+    Route::post('/wo/{serviceOrder}/additions/{addition}/complete', [ServiceAdditionController::class, 'complete'])->name('additions.complete');
     Route::post('/wo/{serviceOrder}/complete', [TeknisiController::class, 'complete'])->name('complete');
 });
 
@@ -70,6 +73,7 @@ Route::middleware('role:customer')->prefix('customer')->name('customer.')->group
     Route::post('/vehicles', [CustomerController::class, 'storeVehicle'])->name('vehicles.store');
     Route::post('/service-orders', [CustomerController::class, 'storeOrder'])->name('orders.store');
     Route::get('/service-orders/{serviceOrder}/estimate', [CustomerController::class, 'showEstimate'])->name('orders.estimate');
+    Route::post('/service-orders/{serviceOrder}/additions', [ServiceAdditionController::class, 'store'])->name('additions.store');
     Route::post('/service-orders/{serviceOrder}/approve', [CustomerController::class, 'approveEstimate'])->name('orders.approve');
     Route::post('/service-orders/{serviceOrder}/confirm', [CustomerController::class, 'confirmResult'])->name('orders.confirm');
 });

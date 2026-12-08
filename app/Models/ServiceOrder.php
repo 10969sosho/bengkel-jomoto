@@ -96,6 +96,16 @@ class ServiceOrder extends Model
         return $this->hasMany(ServiceOrderItem::class);
     }
 
+    public function serviceAdditions(): HasMany
+    {
+        return $this->hasMany(ServiceAddition::class);
+    }
+
+    public function acceptsServiceAdditions(): bool
+    {
+        return in_array($this->status, ['approved', 'working', 'completed'], true) && $this->technician_id !== null;
+    }
+
     public function inspection(): HasOne
     {
         return $this->hasOne(Inspection::class);

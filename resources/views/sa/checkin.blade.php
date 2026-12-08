@@ -29,7 +29,7 @@
     </div>
 @endif
 
-<form method="POST" action="{{ route('sa.checkin.store') }}" enctype="multipart/form-data" class="space-y-4" novalidate>
+<form method="POST" action="{{ route('sa.checkin.store') }}" enctype="multipart/form-data" data-prepare-photos class="space-y-4" novalidate>
     @csrf
     <div id="checkin-validation-summary" class="hidden rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert" aria-live="polite">
         <div class="font-bold">Periksa kembali isian berikut:</div>
@@ -324,7 +324,7 @@
                 <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
                     <i data-lucide="camera" class="inline h-3.5 w-3.5 text-indigo-600"></i> Foto Odometer Masuk
                 </label>
-                <div class="flex items-center gap-2">
+                <div data-photo-group class="flex items-center gap-2">
                     <input type="file" name="odometer_photo" id="odo-file" accept="image/*"
                            class="w-full text-xs text-slate-500 file:mr-2 file:rounded-xl file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
                     <input type="file" id="odo-camera" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('odo-file').files = this.files; document.getElementById('odo-file').dispatchEvent(new Event('change'));">
@@ -338,7 +338,7 @@
                 <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
                     <i data-lucide="fuel" class="inline h-3.5 w-3.5 text-amber-600"></i> Foto Indikator Bahan Bakar / Baterai
                 </label>
-                <div class="flex items-center gap-2">
+                <div data-photo-group class="flex items-center gap-2">
                     <input type="file" name="fuel_photo" id="fuel-file" accept="image/*"
                            class="w-full text-xs text-slate-500 file:mr-2 file:rounded-xl file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
                     <input type="file" id="fuel-camera" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('fuel-file').files = this.files; document.getElementById('fuel-file').dispatchEvent(new Event('change'));">
@@ -445,8 +445,8 @@
                     </label>
                     <p class="text-xs text-slate-500">Pilih dari galeri atau ambil langsung dengan kamera (bodi depan, belakang, samping, baret/penyok).</p>
                 </div>
-                <div class="flex items-center gap-2">
-                    <input type="file" name="exterior_photos[]" id="ext-photos-file" multiple accept="image/*"
+                <div data-photo-group class="flex items-center gap-2">
+                    <input type="file" name="exterior_photos[]" id="ext-photos-file" data-max-photos="6" multiple accept="image/*"
                            class="text-xs text-slate-500 file:mr-2 file:rounded-xl file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-lime-300">
                     <input type="file" id="ext-photos-cam" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('ext-photos-file').files = this.files; document.getElementById('ext-photos-file').dispatchEvent(new Event('change'));">
                     <button type="button" onclick="document.getElementById('ext-photos-cam').click()"
@@ -604,7 +604,9 @@
             input.parentElement.parentElement.append(previewContainer);
         }
 
+        previewContainer.querySelectorAll('img').forEach((image) => URL.revokeObjectURL(image.src));
         previewContainer.replaceChildren();
+        if (input.validity.customError) return;
         Array.from(input.files).forEach((file) => {
             const imageUrl = URL.createObjectURL(file);
             const previewButton = document.createElement('button');
@@ -625,61 +627,8 @@
         });
     }
 
-    async function compressImage(file) {
-        if (file.size <= 300 * 1024) {
-            return file;
-        }
-
-        const image = await createImageBitmap(file);
-        const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(image.width * scale);
-        canvas.height = Math.round(image.height * scale);
-        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-        image.close();
-
-        for (const quality of [0.72, 0.58, 0.45]) {
-            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
-            if (blob && blob.size <= 300 * 1024) {
-                return new File([blob], file.name.replace(/\.[^.]+$/, '.webp'), { type: 'image/webp' });
-            }
-        }
-
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.35));
-        return new File([blob], file.name.replace(/\.[^.]+$/, '.webp'), { type: 'image/webp' });
-    }
-
     imageInputs.forEach((input) => {
-        input.addEventListener('change', async () => {
-            if (input.name === 'exterior_photos[]' && input.files.length > 6) {
-                input.value = '';
-                alert('Maksimal 6 foto kondisi kendaraan. Pilih foto yang paling mewakili kondisi motor.');
-                return;
-            }
-
-            if (!input.files.length) {
-                return;
-            }
-
-            const submitButton = checkinForm.querySelector('button[type="submit"]');
-            submitButton.disabled = true;
-            submitButton.dataset.originalText ??= submitButton.innerText;
-            submitButton.innerText = 'Mengecilkan foto...';
-
-            try {
-                const files = await Promise.all(Array.from(input.files, compressImage));
-                const transfer = new DataTransfer();
-                files.forEach((file) => transfer.items.add(file));
-                input.files = transfer.files;
-                renderPhotoPreviews(input);
-            } catch (error) {
-                alert('Foto tidak dapat diproses. Coba pilih foto lain dengan format JPG atau PNG.');
-                input.value = '';
-            } finally {
-                submitButton.disabled = false;
-                submitButton.innerText = submitButton.dataset.originalText;
-            }
-        });
+        input.addEventListener('photos-prepared', () => renderPhotoPreviews(input));
     });
 
     const customerSelect = document.getElementById('customer_select');
@@ -736,4 +685,5 @@
         }
     });
 </script>
+<script src="{{ asset('image-uploads.js') }}" defer></script>
 @endsection

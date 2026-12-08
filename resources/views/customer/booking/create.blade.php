@@ -14,7 +14,7 @@
         <i data-lucide="arrow-left" class="h-4 w-4"></i> Portal servis
     </a>
 
-    <form id="booking-form" class="space-y-2" method="POST" action="{{ route('customer.orders.store') }}" enctype="multipart/form-data">
+    <form id="booking-form" class="space-y-2" method="POST" action="{{ route('customer.orders.store') }}" enctype="multipart/form-data" data-prepare-photos>
             @csrf
             <div id="booking-progress" class="mb-2 text-sm font-semibold text-slate-600" aria-live="polite"></div>
             <p id="booking-step-error" class="mb-2 hidden rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800" role="alert"></p>
@@ -164,8 +164,8 @@
             <section data-booking-step class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <h2 tabindex="-1" class="text-lg font-bold text-slate-900">Foto STNK kendaraan</h2>
 
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="file" accept="image/*" capture="environment" id="stnk-camera-input" class="hidden" onchange="document.getElementById('stnk-file-input').files = this.files;">
+                <div data-photo-group class="flex flex-col sm:flex-row gap-2">
+                    <input type="file" accept="image/*" capture="environment" id="stnk-camera-input" class="hidden" onchange="if (this.files.length) { const target = document.getElementById('stnk-file-input'); target.files = this.files; target.dispatchEvent(new Event('change')); }">
                     <input type="file" name="stnk_photo" accept="image/png,image/jpeg,image/webp" id="stnk-file-input" required
                            class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-lime-300">
                     <button type="button" onclick="document.getElementById('stnk-camera-input').click()"
@@ -173,7 +173,7 @@
                         <i data-lucide="camera" class="h-4 w-4 text-indigo-600"></i> Ambil Foto Kamera
                     </button>
                 </div>
-                <p class="mt-1 text-[11px] text-slate-400">Pilih dari galeri atau klik "Ambil Foto Kamera" langsung dari HP. Format JPG/PNG/WEBP, maks 5 MB.</p>
+                <p class="mt-1 text-[11px] text-slate-400">Pilih dari galeri atau klik "Ambil Foto Kamera" langsung dari HP. Foto JPG, PNG, atau WebP akan disiapkan otomatis sebelum dikirim.</p>
                 @error('stnk_photo')
                     <p class="mt-1 text-xs font-semibold text-red-500">{{ $message }}</p>
                 @enderror
@@ -331,4 +331,5 @@
 
     if (window.lucide) lucide.createIcons();
 </script>
+<script src="{{ asset('image-uploads.js') }}" defer></script>
 @endsection

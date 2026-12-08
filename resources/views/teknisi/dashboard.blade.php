@@ -77,7 +77,7 @@
                                 {{ $paused ? 'TIMER DIJEDA' : 'TIMER BERJALAN' }}
                             </span>
                         @endif
-                        @if($order->location_type === 'offsite')
+                        @if($order->location_type === 'offsite' && ! $order->serviceAdditions->contains('status', 'completed'))
                             <span class="rounded-full bg-lime-300 px-2.5 py-1 text-xs font-black tracking-wide text-slate-950">HOME SERVICE</span>
                         @endif
                     </div>
@@ -182,6 +182,25 @@
                 @endif
             </div>
 
+            @if($order->serviceAdditions->whereIn('status', ['approved', 'completed'])->isNotEmpty())
+                <section class="mt-3 space-y-2 rounded-2xl border border-lime-200 bg-lime-50 p-3">
+                    <h3 class="text-sm font-bold text-slate-900">Pekerjaan Tambahan</h3>
+                    @foreach($order->serviceAdditions->whereIn('status', ['approved', 'completed']) as $addition)
+                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3 text-sm">
+                            <p>{{ $addition->description }}</p>
+                            @if($addition->status === 'approved' && $order->status === 'working')
+                                <form method="POST" action="{{ route('teknisi.additions.complete', [$order, $addition]) }}">
+                                    @csrf
+                                    <button class="min-h-11 rounded-lg bg-lime-300 px-3 font-bold text-slate-900">Tandai Selesai</button>
+                                </form>
+                            @else
+                                <span class="text-xs font-semibold text-slate-600">{{ $addition->status === 'completed' ? 'Selesai' : 'Mulai WO untuk mengerjakan' }}</span>
+                            @endif
+                        </div>
+                    @endforeach
+                </section>
+            @endif
+
             @if($order->status === 'working')
                 <form id="complete-{{ $order->id }}" method="POST" action="{{ route('teknisi.complete', $order) }}"
                       class="mt-4 hidden rounded-2xl border border-lime-200 bg-lime-50/60 p-4">
@@ -198,7 +217,7 @@
                                    class="w-full rounded-xl border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:ring-2 focus:ring-lime-200">
                         </div>
                     </div>
-                    @if($order->location_type === 'offsite')
+                    @if($order->location_type === 'offsite' && ! $order->serviceAdditions->contains('status', 'completed'))
                         <div class="mt-3 flex flex-wrap gap-2">
                             <button name="payment_method" value="" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700">Selesai Tanpa Pembayaran</button>
                             <button name="payment_method" value="qris" class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-lime-300">Selesai &amp; Terima QRIS</button>

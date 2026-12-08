@@ -4,19 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Models\Inspection;
 use App\Models\Invoice;
+use App\Models\ServiceAddition;
 use App\Models\ServiceOrder;
 use App\Models\WorkLog;
 use App\Services\WhatsAppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class TeknisiController extends Controller
 {
     public function index(): View
     {
-        $orders = ServiceOrder::with(['customer', 'vehicle', 'items', 'workLogs', 'inspection'])
+        $orders = ServiceOrder::with(['customer', 'vehicle', 'items', 'workLogs', 'inspection', 'serviceAdditions'])
             ->where('technician_id', auth()->id())
             ->whereIn('status', ['draft', 'inspected', 'waiting_approval', 'approved', 'working'])
             ->orderByDesc('id')
@@ -33,7 +35,7 @@ class TeknisiController extends Controller
 
     public function history(): View
     {
-        $orders = ServiceOrder::with(['customer', 'vehicle', 'items', 'workLogs', 'inspection'])
+        $orders = ServiceOrder::with(['customer', 'vehicle', 'items', 'workLogs', 'inspection', 'serviceAdditions'])
             ->where('technician_id', auth()->id())
             ->whereIn('status', ['draft', 'inspected', 'waiting_approval', 'approved', 'working', 'completed'])
             ->orderByDesc('id')
@@ -198,6 +200,21 @@ class TeknisiController extends Controller
         }
 
         DB::transaction(function () use ($data, $serviceOrder): void {
+            $serviceOrder = ServiceOrder::lockForUpdate()->findOrFail($serviceOrder->id);
+            $this->guard($serviceOrder);
+
+            if ($serviceOrder->status !== 'working') {
+                throw ValidationException::withMessages(['status' => 'WO ini sudah tidak dalam pengerjaan.']);
+            }
+
+            if ($serviceOrder->serviceAdditions()->whereIn('status', ServiceAddition::OPEN_STATUSES)->exists()) {
+                throw ValidationException::withMessages(['status' => 'Tunggu keputusan SA dan selesaikan semua pekerjaan tambahan sebelum menutup pengerjaan WO.']);
+            }
+
+            if (! empty($data['payment_method']) && $serviceOrder->serviceAdditions()->where('status', 'completed')->exists()) {
+                throw ValidationException::withMessages(['payment_method' => 'SA harus memeriksa dan menetapkan biaya akhir pekerjaan tambahan sebelum pembayaran.']);
+            }
+
             $openLog = $serviceOrder->workLogs()->whereNull('stopped_at')->latest('id')->first();
             if ($openLog) {
                 $openLog->update([
@@ -212,11 +229,6 @@ class TeknisiController extends Controller
                 'actual_completion' => now(),
             ]);
 
-            app(WhatsAppService::class)->notify(
-                $serviceOrder,
-                'Pengerjaan sepeda motor Anda telah SELESAI oleh teknisi dan sedang dalam pemeriksaan akhir (QC) Sales Adviser.'
-            );
-
             if (! empty($data['odometer'])) {
                 $serviceOrder->vehicle->update(['last_odometer' => $data['odometer']]);
             }
@@ -228,6 +240,11 @@ class TeknisiController extends Controller
                 $serviceOrder->update(['status' => 'invoiced']);
             }
         });
+
+        app(WhatsAppService::class)->notify(
+            $serviceOrder->refresh(),
+            'Pengerjaan sepeda motor Anda telah SELESAI oleh teknisi.'
+        );
 
         $message = ! empty($data['payment_method'])
             ? "{$serviceOrder->wo_number} selesai dan pembayaran {$data['payment_method']} tercatat."

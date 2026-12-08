@@ -21,7 +21,7 @@ class CustomerController extends Controller
             ->orderBy('plate_number')->get();
 
         $orders = $user->customerOrders()
-            ->with(['vehicle', 'technician', 'sa', 'invoice', 'items', 'inspection', 'workLogs'])
+            ->with(['vehicle', 'technician', 'sa', 'invoice', 'items', 'inspection', 'workLogs', 'serviceAdditions'])
             ->orderByDesc('id')
             ->get();
 

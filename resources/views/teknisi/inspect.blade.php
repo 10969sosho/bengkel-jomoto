@@ -101,7 +101,7 @@
             </div>
         @endif
 
-        <form method="POST" enctype="multipart/form-data" action="{{ route('teknisi.inspect.save', $order) }}" class="mt-5">
+        <form method="POST" enctype="multipart/form-data" data-prepare-photos action="{{ route('teknisi.inspect.save', $order) }}" class="mt-5">
             @csrf
 
             <div class="mb-3 flex items-center gap-2">
@@ -158,7 +158,7 @@
                     @php($photos = $order->inspection?->{$phase.'_photos'} ?? [])
                     <div class="rounded-2xl border border-slate-200 p-4">
                         <label class="mb-2 block text-sm font-bold text-slate-700">{{ $label }}</label>
-                        <input type="file" name="{{ $phase }}_photos[]" accept="image/jpeg,image/png,image/webp" multiple
+                        <input type="file" name="{{ $phase }}_photos[]" accept="image/jpeg,image/png,image/webp" data-max-photos="5" multiple
                                onchange="previewInspectionPhotos(this, 'preview-{{ $phase }}')"
                                class="w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-lime-100 file:px-3 file:py-2 file:font-bold file:text-lime-800">
                         <div id="preview-{{ $phase }}" class="mt-3 grid grid-cols-3 gap-2">
@@ -236,4 +236,5 @@
         </form>
     </div>
 </div>
+<script src="{{ asset('image-uploads.js') }}" defer></script>
 @endsection

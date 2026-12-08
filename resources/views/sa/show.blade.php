@@ -356,7 +356,7 @@
                                 <div class="relative mt-1">
                                     <span class="absolute left-3 top-2 text-xs font-bold text-slate-400">Rp</span>
                                     <input type="number" name="estimate_discount" id="global-discount" min="0"
-                                           value="{{ old('estimate_discount', $serviceOrder->estimate_discount > 0 ? (int)$serviceOrder->estimate_discount : 0) }}"
+                                           value="{{ old('estimate_discount', max(0, (int) $serviceOrder->estimate_discount - (int) $serviceOrder->items->where('is_free', false)->sum('discount'))) }}"
                                            oninput="recalc()"
                                            class="w-full rounded-xl border-slate-200 bg-slate-50 py-1.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-lime-200">
                                 </div>
@@ -557,6 +557,27 @@
             </div>
         @endif
 
+        @if($serviceOrder->serviceAdditions->isNotEmpty())
+            <section id="servis-tambahan" class="scroll-mt-24 space-y-2 rounded-3xl border border-slate-200 bg-white p-4">
+                <h3 class="font-bold text-slate-900">Servis Tambahan Customer</h3>
+                @foreach($serviceOrder->serviceAdditions as $addition)
+                    <div class="space-y-2 rounded-xl bg-slate-50 p-3 text-sm">
+                        <div>
+                            <p class="font-semibold">{{ $addition->description }}</p>
+                            <p class="text-xs text-slate-600">{{ $addition->statusLabel() }}</p>
+                        </div>
+                        @if($addition->status === 'pending')
+                            <form method="POST" action="{{ route('sa.additions.review', [$serviceOrder, $addition]) }}" class="grid grid-cols-2 gap-2">
+                                @csrf
+                                <button name="decision" value="rejected" class="min-h-11 rounded-xl border border-slate-300 bg-white px-2 font-semibold">Tolak</button>
+                                <button name="decision" value="approved" class="min-h-11 rounded-xl bg-lime-300 px-2 font-bold text-slate-900">Teruskan ke Teknisi</button>
+                            </form>
+                        @endif
+                    </div>
+                @endforeach
+            </section>
+        @endif
+
         @if($serviceOrder->status === 'completed')
             <div class="rounded-3xl border border-emerald-200 bg-emerald-50 p-5">
                 <h3 class="flex items-center gap-2 font-bold text-emerald-900">
@@ -565,6 +586,16 @@
                 <p class="mt-1 text-sm text-emerald-700">Cek hasil kerja mekanik, lalu teruskan ke customer untuk konfirmasi hasil.</p>
                 <form method="POST" action="{{ route('sa.finalCheck', $serviceOrder) }}" class="mt-3 space-y-2">
                     @csrf
+                    @if($serviceOrder->serviceAdditions->contains('status', 'completed'))
+                        <p class="text-sm text-emerald-800">Biaya tambahan di bawah ini masuk otomatis ke estimasi akhir WO.</p>
+                    @endif
+                    @foreach($serviceOrder->serviceAdditions->where('status', 'completed') as $addition)
+                        <label class="block text-sm font-semibold text-emerald-900">
+                            Biaya {{ $addition->description }} (Rp, isi 0 jika gratis)
+                            <input type="number" name="addition_prices[{{ $addition->id }}]" value="{{ old('addition_prices.'.$addition->id) }}"
+                                   min="0" max="100000000" required class="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-base">
+                        </label>
+                    @endforeach
                     <textarea name="final_check_notes" rows="3" required maxlength="2000"
                               placeholder="Hasil pemeriksaan akhir: kondisi part terpasang, tes jalan, kebersihan kendaraan, dsb."
                               class="w-full rounded-xl border-emerald-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200">{{ old('final_check_notes') }}</textarea>

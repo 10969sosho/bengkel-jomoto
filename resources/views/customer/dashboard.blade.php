@@ -96,6 +96,31 @@
                 </div>
             </div>
 
+            @if($order->acceptsServiceAdditions() || $order->serviceAdditions->isNotEmpty())
+                <section class="mt-4 space-y-2 rounded-2xl border border-slate-200 p-4">
+                    <h3 class="text-sm font-bold text-slate-900">Servis Tambahan</h3>
+                    @foreach($order->serviceAdditions as $addition)
+                        <div class="rounded-xl bg-slate-50 px-3 py-2 text-sm">
+                            <p>{{ $addition->description }}</p>
+                            <p class="text-xs font-semibold text-slate-600">{{ $addition->statusLabel() }}</p>
+                        </div>
+                    @endforeach
+                    @if($order->acceptsServiceAdditions())
+                        <details @if($errors->has('description') && old('addition_order') == $order->id) open @endif>
+                            <summary class="cursor-pointer py-2 text-sm font-bold text-slate-900">Tambah Servis ke WO Ini</summary>
+                            <form method="POST" action="{{ route('customer.additions.store', $order) }}" class="grid gap-2">
+                                @csrf
+                                <input type="hidden" name="addition_order" value="{{ $order->id }}">
+                                <label for="addition-{{ $order->id }}" class="text-sm font-semibold">Pekerjaan yang diminta</label>
+                                <textarea id="addition-{{ $order->id }}" name="description" rows="2" maxlength="240" required
+                                          class="w-full rounded-xl border border-slate-200 px-3 py-2 text-base">{{ old('addition_order') == $order->id ? old('description') : '' }}</textarea>
+                                <button class="min-h-11 rounded-xl bg-lime-300 px-3 text-center text-sm font-bold text-slate-900">Kirim Permintaan ke SA</button>
+                            </form>
+                        </details>
+                    @endif
+                </section>
+            @endif
+
             <div class="mt-4">
                 @include('partials.service-flow', ['order' => $order])
             </div>
@@ -190,6 +215,13 @@
                         <h4 class="font-bold text-teal-900">Persetujuan Hasil Pengerjaan · Tahap 2 dari 2</h4>
                     </div>
                     <p class="mt-1 text-xs text-teal-700">Pengerjaan sudah diperiksa SA. Konfirmasi bahwa hasil servis sudah sesuai sebelum invoice diterbitkan.</p>
+
+                    @if($order->serviceAdditions->contains('status', 'finalized'))
+                        <a href="{{ route('customer.orders.estimate', $order) }}" target="_blank" rel="noopener"
+                           class="mt-3 flex min-h-11 items-center justify-center rounded-xl border border-teal-200 bg-white px-3 text-center text-sm font-bold text-teal-900">
+                            Lihat Estimasi Akhir WO
+                        </a>
+                    @endif
 
                     @if($order->final_check_at)
                         <div class="mt-3 rounded-xl bg-white p-3 text-xs text-slate-600">

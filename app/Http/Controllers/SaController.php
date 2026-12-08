@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Inspection;
 use App\Models\Invoice;
+use App\Models\ServiceAddition;
 use App\Models\ServiceOrder;
 use App\Models\ServicePricelist;
 use App\Models\SubMaterialCatalog;
@@ -23,6 +24,7 @@ class SaController extends Controller
     public function index(): View
     {
         $orders = ServiceOrder::with(['customer', 'vehicle', 'technician', 'invoice'])
+            ->withCount(['serviceAdditions as pending_additions_count' => fn ($query) => $query->where('status', 'pending')])
             ->orderByDesc('id')
             ->get();
 
@@ -117,7 +119,7 @@ class SaController extends Controller
     public function show(ServiceOrder $serviceOrder): View
     {
         $serviceOrder->load([
-            'customer', 'vehicle', 'technician', 'sa', 'items', 'inspection', 'workLogs', 'invoice',
+            'customer', 'vehicle', 'technician', 'sa', 'items', 'inspection', 'workLogs', 'invoice', 'serviceAdditions',
         ]);
 
         $pricelists = ServicePricelist::active()->orderBy('category')->orderBy('service_name')->get();
@@ -322,56 +324,69 @@ class SaController extends Controller
             'items.*.service_action' => ['nullable', 'string', 'max:10'],
         ]);
 
-        $serviceOrder->items()->delete();
+        $total = DB::transaction(function () use ($serviceOrder, $data): ?float {
+            $serviceOrder = ServiceOrder::lockForUpdate()->findOrFail($serviceOrder->id);
+            if (! in_array($serviceOrder->status, ['draft', 'inspected', 'waiting_approval', 'completed'], true)) {
+                return null;
+            }
 
-        $totalGross = 0;
-        $totalItemDiscount = 0;
+            $serviceOrder->items()->delete();
 
-        foreach ($data['items'] as $item) {
-            $isFree = ! empty($item['is_free']);
-            $qty = (int) $item['quantity'];
-            $unitPrice = (int) $item['unit_price'];
-            $discount = isset($item['discount']) ? max(0, (float) $item['discount']) : 0;
-            $gross = $qty * $unitPrice;
-            $subtotal = $isFree ? 0 : max(0, $gross - $discount);
+            $totalGross = 0;
+            $totalItemDiscount = 0;
 
-            $totalGross += $isFree ? 0 : $gross;
-            $totalItemDiscount += $isFree ? 0 : $discount;
+            foreach ($data['items'] as $item) {
+                $isFree = ! empty($item['is_free']);
+                $qty = (int) $item['quantity'];
+                $unitPrice = (int) $item['unit_price'];
+                $discount = isset($item['discount']) ? max(0, (float) $item['discount']) : 0;
+                $gross = $qty * $unitPrice;
+                $subtotal = $isFree ? 0 : max(0, $gross - $discount);
 
-            $serviceOrder->items()->create([
-                'item_type' => $item['item_type'],
-                'item_name' => $item['item_name'],
-                'quantity' => $qty,
-                'unit_price' => $unitPrice,
-                'discount' => $discount,
-                'subtotal' => $subtotal,
-                'is_free' => $isFree,
-                'free_reason' => $isFree ? ($item['free_reason'] ?? 'Tanpa biaya') : null,
-                'category' => $item['category'] ?? null,
-                'service_action' => $item['service_action'] ?? null,
+                $totalGross += $isFree ? 0 : $gross;
+                $totalItemDiscount += $isFree ? 0 : $discount;
+
+                $serviceOrder->items()->create([
+                    'item_type' => $item['item_type'],
+                    'item_name' => $item['item_name'],
+                    'quantity' => $qty,
+                    'unit_price' => $unitPrice,
+                    'discount' => $discount,
+                    'subtotal' => $subtotal,
+                    'is_free' => $isFree,
+                    'free_reason' => $isFree ? ($item['free_reason'] ?? 'Tanpa biaya') : null,
+                    'category' => $item['category'] ?? null,
+                    'service_action' => $item['service_action'] ?? null,
+                ]);
+            }
+
+            $globalDiscount = isset($data['estimate_discount']) ? max(0, (float) $data['estimate_discount']) : 0;
+            $allDiscount = $totalItemDiscount + $globalDiscount;
+            $afterDiscount = max(0, $totalGross - $allDiscount + (int) $serviceOrder->visit_fee);
+            $tax = round($afterDiscount * 0.11);
+
+            $serviceOrder->update([
+                'sa_id' => auth()->id(),
+                'sa_diagnosis' => $data['sa_diagnosis'] ?? $serviceOrder->sa_diagnosis,
+                'estimate_number' => $serviceOrder->estimate_number ?? ServiceOrder::generateEstimateNumber(),
+                'estimate_discount' => $allDiscount,
+                'estimate_tax' => $tax,
             ]);
-        }
 
-        $globalDiscount = isset($data['estimate_discount']) ? max(0, (float) $data['estimate_discount']) : 0;
-        $allDiscount = $totalItemDiscount + $globalDiscount;
-        $afterDiscount = max(0, $totalGross - $allDiscount + (int) $serviceOrder->visit_fee);
-        $tax = round($afterDiscount * 0.11);
+            if (in_array($serviceOrder->status, ['draft', 'inspected', 'waiting_approval'], true)) {
+                $serviceOrder->update(['status' => 'waiting_approval']);
+            }
 
-        $serviceOrder->update([
-            'sa_id' => auth()->id(),
-            'sa_diagnosis' => $data['sa_diagnosis'] ?? $serviceOrder->sa_diagnosis,
-            'estimate_number' => $serviceOrder->estimate_number ?? ServiceOrder::generateEstimateNumber(),
-            'estimate_discount' => $allDiscount,
-            'estimate_tax' => $tax,
-        ]);
+            return $afterDiscount + $tax;
+        });
 
-        if (in_array($serviceOrder->status, ['draft', 'inspected', 'waiting_approval'], true)) {
-            $serviceOrder->update(['status' => 'waiting_approval']);
+        if ($total === null) {
+            return back()->with('error', 'Estimasi tidak bisa diubah pada tahap WO ini.');
         }
 
         app(WhatsAppService::class)->notify(
             $serviceOrder,
-            "Lembar estimasi biaya {$serviceOrder->wo_number} sebesar Rp ".number_format($afterDiscount + $tax).' telah disiapkan. Silakan tinjau dan konfirmasi melalui aplikasi.'
+            "Lembar estimasi biaya {$serviceOrder->wo_number} sebesar Rp ".number_format($total).' telah disiapkan. Silakan tinjau dan konfirmasi melalui aplikasi.'
         );
 
         return back()->with('success', 'Lembar estimasi biaya tersimpan & diperbarui.');
@@ -396,21 +411,63 @@ class SaController extends Controller
 
     public function finalCheck(Request $request, ServiceOrder $serviceOrder): RedirectResponse
     {
-        if ($serviceOrder->status !== 'completed') {
-            return back()->with('error', 'Pemeriksaan akhir hanya bisa dilakukan setelah pengerjaan teknisi selesai.');
-        }
-
         $data = $request->validate([
             'final_check_notes' => ['required', 'string', 'max:2000'],
+            'addition_prices' => ['nullable', 'array'],
+            'addition_prices.*' => ['required', 'integer', 'min:0', 'max:100000000'],
         ]);
 
-        $serviceOrder->update([
-            'final_check_at' => now(),
-            'final_check_notes' => $data['final_check_notes'],
-            'status' => 'waiting_confirmation',
-        ]);
+        return DB::transaction(function () use ($data, $serviceOrder): RedirectResponse {
+            $order = ServiceOrder::lockForUpdate()->findOrFail($serviceOrder->id);
 
-        return back()->with('success', "Pemeriksaan akhir {$serviceOrder->wo_number} selesai. Menunggu konfirmasi customer atas hasil pengerjaan.");
+            if ($order->status !== 'completed') {
+                return back()->with('error', 'Pemeriksaan akhir hanya bisa dilakukan setelah pengerjaan teknisi selesai.');
+            }
+
+            if ($order->serviceAdditions()->whereIn('status', ServiceAddition::OPEN_STATUSES)->exists()) {
+                return back()->withInput()->with('error', 'Selesaikan atau tolak permintaan tambahan yang masih terbuka sebelum pemeriksaan akhir.');
+            }
+
+            $additions = $order->serviceAdditions()->where('status', 'completed')->get();
+            $prices = $data['addition_prices'] ?? [];
+            foreach ($additions as $addition) {
+                if (! array_key_exists($addition->id, $prices)) {
+                    return back()->withInput()->with('error', 'Isi biaya untuk setiap pekerjaan tambahan. Masukkan 0 jika gratis.');
+                }
+            }
+
+            foreach ($additions as $addition) {
+                $price = (int) $prices[$addition->id];
+                $order->items()->create([
+                    'item_type' => 'service',
+                    'item_name' => $addition->description,
+                    'category' => 'Servis Tambahan',
+                    'quantity' => 1,
+                    'unit_price' => $price,
+                    'subtotal' => $price,
+                    'is_free' => $price === 0,
+                    'free_reason' => $price === 0 ? 'Tanpa biaya tambahan' : null,
+                ]);
+                $addition->update(['status' => 'finalized']);
+            }
+
+            if ($additions->isNotEmpty()) {
+                $billableItems = $order->items()->where('is_free', false);
+                $itemDiscounts = (float) $billableItems->sum('discount');
+                $subtotal = (float) $billableItems->sum('subtotal') + $order->visit_fee;
+                $globalDiscount = min($subtotal, max(0, (float) $order->estimate_discount - $itemDiscounts));
+                $order->estimate_discount = $itemDiscounts + $globalDiscount;
+                $order->estimate_tax = round(($subtotal - $globalDiscount) * Invoice::TAX_RATE);
+            }
+
+            $order->update([
+                'final_check_at' => now(),
+                'final_check_notes' => $data['final_check_notes'],
+                'status' => 'waiting_confirmation',
+            ]);
+
+            return back()->with('success', "Pemeriksaan akhir {$order->wo_number} selesai. Menunggu konfirmasi customer atas hasil dan biaya akhir.");
+        });
     }
 
     public function confirmResult(Request $request, ServiceOrder $serviceOrder): RedirectResponse
@@ -434,20 +491,27 @@ class SaController extends Controller
 
     public function issueInvoice(ServiceOrder $serviceOrder): RedirectResponse
     {
-        if ($serviceOrder->status !== 'confirmed' || $serviceOrder->invoice) {
+        $invoice = DB::transaction(function () use ($serviceOrder): ?Invoice {
+            $order = ServiceOrder::lockForUpdate()->findOrFail($serviceOrder->id);
+            if ($order->status !== 'confirmed' || $order->invoice()->exists()) {
+                return null;
+            }
+
+            $itemDiscounts = (float) $order->items()->where('is_free', false)->sum('discount');
+            $globalDiscount = max(0, (float) $order->estimate_discount - $itemDiscounts);
+
+            $invoice = Invoice::createFromOrder($order, $globalDiscount);
+            $order->update(['status' => 'invoiced']);
+
+            return $invoice;
+        });
+
+        if ($invoice === null) {
             return back()->with('error', 'Invoice hanya bisa diterbitkan setelah customer mengonfirmasi hasil pengerjaan.');
         }
 
-        // Diskon global estimasi (estimate_discount memuat diskon item + global;
-        // diskon item sudah masuk ke subtotal, jadi invoice hanya membawa sisanya).
-        $itemDiscounts = (float) $serviceOrder->items()->where('is_free', false)->sum('discount');
-        $globalDiscount = max(0, (float) ($serviceOrder->estimate_discount ?? 0) - $itemDiscounts);
-
-        $invoice = Invoice::createFromOrder($serviceOrder, $globalDiscount);
-        $serviceOrder->update(['status' => 'invoiced']);
-
         app(WhatsAppService::class)->notify(
-            $serviceOrder,
+            $serviceOrder->refresh(),
             "Invoice {$invoice->invoice_number} sebesar Rp ".number_format($invoice->grand_total).' telah terbit. Silakan lakukan pembayaran di kasir.'
         );
 
@@ -529,7 +593,7 @@ class SaController extends Controller
             'exterior' => ['nullable', 'array'],
             'odometer_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'fuel_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'exterior_photos' => ['nullable', 'array'],
+            'exterior_photos' => ['nullable', 'array', 'max:6'],
             'exterior_photos.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], [], [
             'customer_id' => 'Akun Pelanggan',
