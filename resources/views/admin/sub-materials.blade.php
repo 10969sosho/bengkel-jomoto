@@ -139,7 +139,7 @@
 
 {{-- Modal Create Sub-Material --}}
 <div id="createSubModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
-    <div class="relative mx-auto mt-16 max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+    <div class="relative mx-auto my-2 sm:mt-16 max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
         <div class="flex items-center justify-between border-b border-slate-100 pb-4">
             <h3 class="text-base font-bold text-slate-900">Tambah Sub-Material Baru</h3>
             <button onclick="closeCreateSubModal()" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
@@ -177,7 +177,7 @@
 
 {{-- Modal Edit Sub-Material --}}
 <div id="editSubModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
-    <div class="relative mx-auto mt-16 max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+    <div class="relative mx-auto my-2 sm:mt-16 max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
         <div class="flex items-center justify-between border-b border-slate-100 pb-4">
             <h3 class="text-base font-bold text-slate-900">Edit Sub-Material</h3>
             <button onclick="closeEditSubModal()" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">

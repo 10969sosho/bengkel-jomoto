@@ -393,7 +393,7 @@
                         <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5 text-center">
                             Persetujuan Estimasi Biaya Pekerjaan (3 Kolom TTD)
                         </div>
-                        <div class="grid grid-cols-3 gap-3 text-center text-xs">
+                        <div class="grid sm:grid-cols-3 gap-3 text-center text-xs">
                             <div class="rounded-xl border border-dashed border-slate-300 p-2.5 bg-white">
                                 <div class="font-bold text-slate-700">Pelanggan</div>
                                 <div class="h-12 flex items-center justify-center text-[11px] text-slate-400">

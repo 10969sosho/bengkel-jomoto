@@ -27,7 +27,7 @@
     <section class="rounded-3xl bg-[#0f1117] p-5 text-white shadow-lg sm:p-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div><div class="text-xs font-bold uppercase tracking-[.18em] text-lime-300">Jomoto Integration API · v1</div><h2 class="mt-2 text-xl font-extrabold">Siap untuk demo ERP &amp; E-Commerce</h2><p class="mt-1 text-sm text-slate-400">Semua request memerlukan Bearer token. Rate limit 60 request/menit.</p></div>
-            <div class="min-w-64 flex-1 sm:max-w-sm"><label for="api-token" class="mb-1.5 block text-xs font-bold text-slate-300">Bearer Token</label><input id="api-token" type="password" autocomplete="off" value="{{ app()->isProduction() ? '' : config('services.jomoto_api.demo_key') }}" placeholder="Tempel API_KEY" class="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2.5 font-mono text-sm text-lime-300 outline-none focus:border-lime-400"></div>
+            <div class="w-full min-w-0 sm:min-w-64 sm:flex-1 sm:max-w-sm"><label for="api-token" class="mb-1.5 block text-xs font-bold text-slate-300">Bearer Token</label><input id="api-token" type="password" autocomplete="off" value="{{ app()->isProduction() ? '' : config('services.jomoto_api.demo_key') }}" placeholder="Tempel API_KEY" class="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2.5 font-mono text-sm text-lime-300 outline-none focus:border-lime-400"></div>
         </div>
         <div class="mt-4 rounded-xl bg-black/40 px-3 py-2 font-mono text-xs text-slate-300">Authorization: Bearer &lt;API_KEY&gt; · Accept: application/json</div>
     </section>

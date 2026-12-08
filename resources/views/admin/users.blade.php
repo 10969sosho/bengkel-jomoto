@@ -210,7 +210,7 @@
                 <input type="password" name="password" required minlength="6" placeholder="Minimal 6 karakter"
                        class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-slate-400 focus:bg-white">
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid sm:grid-cols-2 gap-3">
                 <div>
                     <label class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Nomor Telepon / WhatsApp</label>
                     <input type="text" name="phone" placeholder="08123456789"
@@ -266,7 +266,7 @@
                 <input type="password" name="password" minlength="6" placeholder="Kosongkan jika password tidak diubah"
                        class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-slate-400 focus:bg-white">
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid sm:grid-cols-2 gap-3">
                 <div>
                     <label class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Nomor Telepon / WhatsApp</label>
                     <input type="text" id="edit_user_phone" name="phone"

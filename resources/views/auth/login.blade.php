@@ -8,7 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 </head>
-<body class="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-slate-800 antialiased">
+<body class="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-6 text-slate-800 antialiased">
 <div class="w-full max-w-md fade-in">
     <div class="mb-6 text-center">
         <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-lime-400 text-2xl font-black text-slate-900 shadow-[0_4px_14px_rgba(163,230,53,.45)]">J</span>
@@ -30,12 +30,12 @@
             <div>
                 <label for="email" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Email</label>
                 <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username"
-                       class="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-lime-500 focus:bg-white focus:ring-2 focus:ring-lime-400/20">
+                       class="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3 text-base sm:text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-lime-500 focus:bg-white focus:ring-2 focus:ring-lime-400/20">
             </div>
             <div>
                 <label for="password" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Password</label>
                 <input id="password" type="password" name="password" required autocomplete="current-password"
-                       class="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-lime-500 focus:bg-white focus:ring-2 focus:ring-lime-400/20">
+                       class="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3 text-base sm:text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-lime-500 focus:bg-white focus:ring-2 focus:ring-lime-400/20">
             </div>
             <div class="flex items-center justify-between text-xs">
                 <label class="flex items-center gap-2 font-semibold text-slate-600 cursor-pointer">

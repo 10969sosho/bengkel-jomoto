@@ -164,7 +164,7 @@
 
 {{-- Modal Create --}}
 <div id="createModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
-    <div class="relative mx-auto mt-16 max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+    <div class="relative mx-auto my-2 sm:mt-16 max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
         <div class="flex items-center justify-between border-b border-slate-100 pb-4">
             <h3 class="text-base font-bold text-slate-900">Tambah Layanan Jasa Baru</h3>
             <button onclick="closeCreateModal()" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
@@ -178,7 +178,7 @@
                 <input type="text" name="service_name" required placeholder="Contoh: Tune Up Mesin 4-Tak"
                        class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-slate-400 focus:bg-white">
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid sm:grid-cols-2 gap-3">
                 <div>
                     <label class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Kategori *</label>
                     <select name="category" required
@@ -200,7 +200,7 @@
             </div>
             <div class="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
                 <div class="mb-2 text-xs font-bold text-slate-700">Harga Berdasarkan Tingkat Aksi (Opsional)</div>
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid sm:grid-cols-3 gap-2">
                     <div>
                         <label class="text-[10px] font-bold text-slate-500">Aksi P (Periksa)</label>
                         <input type="number" name="price_p" min="0" placeholder="Rp"
@@ -232,7 +232,7 @@
 
 {{-- Modal Edit --}}
 <div id="editModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
-    <div class="relative mx-auto mt-16 max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+    <div class="relative mx-auto my-2 sm:mt-16 max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
         <div class="flex items-center justify-between border-b border-slate-100 pb-4">
             <h3 class="text-base font-bold text-slate-900">Edit Layanan Pricelist</h3>
             <button onclick="closeEditModal()" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
@@ -247,7 +247,7 @@
                 <input type="text" id="edit_service_name" name="service_name" required
                        class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-slate-400 focus:bg-white">
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid sm:grid-cols-2 gap-3">
                 <div>
                     <label class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Kategori *</label>
                     <select id="edit_category" name="category" required
@@ -269,7 +269,7 @@
             </div>
             <div class="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
                 <div class="mb-2 text-xs font-bold text-slate-700">Harga Berdasarkan Tingkat Aksi (Opsional)</div>
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid sm:grid-cols-3 gap-2">
                     <div>
                         <label class="text-[10px] font-bold text-slate-500">Aksi P (Periksa)</label>
                         <input type="number" id="edit_price_p" name="price_p" min="0"

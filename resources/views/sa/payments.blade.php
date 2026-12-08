@@ -25,7 +25,7 @@
             <a href="{{ route('sa.payments.index', ['status' => $key, 'q' => $search ?: null]) }}" class="rounded-xl px-4 py-2 text-sm font-bold {{ $filter === $key ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50' }}">{{ $label }}</a>
         @endforeach
     </nav>
-    <form method="GET" class="flex min-w-64 flex-1 gap-2 sm:max-w-md">
+    <form method="GET" class="flex w-full min-w-0 sm:min-w-64 sm:flex-1 gap-2 sm:max-w-md">
         <input type="hidden" name="status" value="{{ $filter }}">
         <input name="q" value="{{ $search }}" placeholder="No. invoice, customer, atau plat" class="min-w-0 flex-1 rounded-xl border-slate-200 bg-white px-3.5 py-2.5 text-sm">
         <button class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white">Cari</button>

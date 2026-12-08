@@ -13,14 +13,19 @@
 
         #sidebar { width: 16rem; transition: width .3s cubic-bezier(.4,0,.2,1), transform .3s cubic-bezier(.4,0,.2,1); }
         #main { transition: margin-left .3s cubic-bezier(.4,0,.2,1); margin-left: 16rem; }
-        body.nav-collapsed #sidebar { width: 5rem; }
+        @media (min-width: 1024px) { body.nav-collapsed #sidebar { width: 5rem; } }
         body.nav-collapsed #main { margin-left: 5rem; }
 
         @media (max-width: 1023px) {
-            #sidebar { width: 16rem; transform: translateX(-100%); box-shadow: 0 0 40px rgba(0,0,0,.4); }
-            body.nav-open #sidebar { transform: translateX(0); }
+            #sidebar { width: min(18rem, 90vw); visibility: hidden; transform: translateX(-100%); box-shadow: 0 0 40px rgba(0,0,0,.4); }
+            body.nav-open { overflow: hidden; }
+            body.nav-open #sidebar { visibility: visible; transform: translateX(0); }
             #main { margin-left: 0 !important; }
         }
+
+        main .grid > *, main :is(input, select, textarea) { min-width: 0; }
+        main :is(input, select, textarea) { max-width: 100%; }
+        main { overflow-wrap: anywhere; }
 
         .nav-txt {
             max-width: 200px; overflow: hidden; white-space: nowrap; opacity: 1;
@@ -189,17 +194,17 @@
     {{-- Topbar --}}
     <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
         <div class="flex items-center gap-3 px-4 py-3 sm:px-6">
-            <button type="button" id="mobile-nav" aria-label="Buka menu"
+            <button type="button" id="mobile-nav" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false"
                     class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 lg:hidden">
                 <i data-lucide="menu" class="h-5 w-5"></i>
             </button>
 
             <div class="flex min-w-0 items-center gap-3">
-                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lime-300 text-slate-900 shadow-[0_4px_14px_rgba(163,230,53,.35)]">
+                <span class="hidden h-10 w-10 shrink-0 place-items-center sm:grid rounded-xl bg-lime-300 text-slate-900 shadow-[0_4px_14px_rgba(163,230,53,.35)]">
                     <i data-lucide="{{ $pageIcon ?: 'layout-dashboard' }}" class="h-5 w-5"></i>
                 </span>
                 <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                    <div class="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
                         <span>Bengkel Jomoto</span>
                         <i data-lucide="chevron-right" class="h-3 w-3"></i>
                         <span class="truncate text-slate-500">{{ $pageTitle ?: 'Dashboard' }}</span>
@@ -238,7 +243,7 @@
                         <i data-lucide="bell" class="h-[18px] w-[18px]"></i>
                         <span class="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-lime-400 ring-2 ring-white"></span>
                     </button>
-                    <div id="notif-menu" class="pop-in absolute right-0 z-50 mt-2 hidden w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl shadow-slate-900/10">
+                    <div id="notif-menu" class="pop-in absolute right-0 z-50 mt-2 hidden w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl shadow-slate-900/10">
                         <div class="text-sm font-bold text-slate-900">Notifikasi</div>
                         <p class="mt-2 rounded-xl bg-slate-50 px-3 py-3 text-center text-xs text-slate-500">
                             Belum ada notifikasi baru.
@@ -247,7 +252,7 @@
                 </div>
 
                 {{-- Avatar --}}
-                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-900 text-sm font-black text-lime-300 ring-2 ring-lime-300/40">
+                <span class="hidden h-10 w-10 shrink-0 place-items-center sm:grid rounded-full bg-slate-900 text-sm font-black text-lime-300 ring-2 ring-lime-300/40">
                     {{ $initials }}
                 </span>
             </div>
@@ -255,7 +260,7 @@
     </header>
 
     {{-- Content --}}
-    <main class="flex-1 px-4 py-6 sm:px-6 fade-in">
+    <main class="flex-1 px-4 py-6 sm:px-6">
         @if(session('success'))
             <div class="mb-4 flex items-center gap-2.5 rounded-2xl border border-lime-200 bg-lime-50 px-4 py-3 text-sm font-semibold text-lime-800">
                 <i data-lucide="circle-check" class="h-4 w-4 shrink-0"></i>{{ session('success') }}
@@ -279,19 +284,19 @@
         @yield('content')
     </main>
 
-    <footer class="px-6 pb-6 pt-2 text-center text-xs text-slate-400">
+    <footer class="px-6 pt-2 text-center text-xs text-slate-400 pb-20 sm:pb-6">
         Program Bengkel Jomoto · ERP-ready workshop platform · Laravel + Blade
     </footer>
 </div>
 
 {{-- Floating Action Button --}}
 <a href="https://web.whatsapp.com/" target="_blank" rel="noopener"
-   class="group fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full bg-[#0f1117] py-3 pl-3 pr-4 text-sm font-bold text-white shadow-[0_10px_30px_rgba(15,17,23,.35)] ring-1 ring-white/10 transition duration-300 hover:bg-lime-300 hover:text-black hover:ring-lime-300/40 active:scale-95">
+   class="group fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full bg-[#0f1117] p-1.5 sm:py-3 sm:pl-3 sm:pr-4 text-sm font-bold text-white shadow-[0_10px_30px_rgba(15,17,23,.35)] ring-1 ring-white/10 transition duration-300 hover:bg-lime-300 hover:text-black hover:ring-lime-300/40 active:scale-95">
     <span class="grid h-9 w-9 place-items-center rounded-full bg-lime-300 text-black transition group-hover:bg-black group-hover:text-lime-300">
         <i data-lucide="message-circle-more" class="h-5 w-5"></i>
     </span>
     <span class="hidden sm:inline">Jomoto Assistant · WhatsApp Support</span>
-    <span class="sm:hidden">Assistant</span>
+    <span class="sr-only sm:hidden">Jomoto Assistant</span>
 </a>
 
 <script>
@@ -304,6 +309,7 @@
     const setMobileNav = open => {
         document.body.classList.toggle('nav-open', open);
         overlay.classList.toggle('hidden', !open);
+        document.getElementById('mobile-nav').setAttribute('aria-expanded', String(open));
     };
 
     document.getElementById('nav-toggle').addEventListener('click', () => {
@@ -316,6 +322,7 @@
     });
 
     document.getElementById('mobile-nav').addEventListener('click', () => setMobileNav(true));
+    window.matchMedia('(min-width: 1024px)').addEventListener('change', () => setMobileNav(false));
     overlay.addEventListener('click', () => setMobileNav(false));
 
     // ---- Menu search ----

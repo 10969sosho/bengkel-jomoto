@@ -75,7 +75,8 @@
     @endif
 
     {{-- Rincian biaya --}}
-    <table class="mt-5 w-full text-sm">
+    <div class="mt-5 overflow-x-auto print:overflow-visible">
+    <table class="w-full text-sm">
         <thead>
             <tr class="border-b-2 border-slate-800 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
                 <th class="py-2">No</th>
@@ -125,6 +126,7 @@
             @endif
         </tbody>
     </table>
+    </div>
 
     {{-- Total --}}
     <div class="mt-5 flex justify-end">

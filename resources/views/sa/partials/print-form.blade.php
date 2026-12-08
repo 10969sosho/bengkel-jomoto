@@ -64,6 +64,15 @@
     }
     @media print { .no-print { display: none !important; } body { background: #fff !important; } }
     .form { width: 100%; border: 2px solid #000; }
+    @media screen {
+        .no-print { padding: 1rem; background: #f8fafc; font: 0.875rem/1.5 system-ui, sans-serif; }
+        .no-print > div, .no-print .ml-auto, #paper-custom { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+        #paper-custom.hidden { display: none; }
+        .no-print label { display: block; }
+        .no-print :is(input, select, button, a) { padding: .5rem; max-width: 100%; }
+        .document-preview { overflow-x: auto; }
+        .form { box-sizing: border-box; min-width: 44rem; }
+    }
     .form table { width: 100%; border-collapse: collapse; }
     .form td, .form th { border: 1px solid #000; padding: 2px 5px; vertical-align: top; }
     /* Tabel bersarang menyatu dengan border sel induk (garis tetap 1px rapat). */
@@ -107,6 +116,7 @@
     .chk { text-align: center; font-weight: 900; }
 </style>
 
+<div class="document-preview" tabindex="0" role="region" aria-label="Pratinjau dokumen">
 <div class="form no-print-hide">
 
     {{-- Baris 1: Kop CV. JOWIMAR MANDIRI MAKMUR (kiri) + PIHAK PELANGGAN (kanan) --}}
@@ -346,4 +356,5 @@
         </tr>
     </table>
 
+</div>
 </div>
