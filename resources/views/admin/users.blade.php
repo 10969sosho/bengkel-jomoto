@@ -80,7 +80,7 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="record-list w-full text-left text-sm">
                 <thead class="bg-slate-50/75 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     <tr>
                         <th class="px-5 py-3">Nama &amp; Kontak</th>
@@ -104,7 +104,7 @@
                                                 <span class="ml-1.5 rounded-md bg-lime-100 px-1.5 py-0.5 text-[10px] font-extrabold text-lime-800">Anda</span>
                                             @endif
                                         </div>
-                                        <div class="text-xs text-slate-400">{{ $u->email }}</div>
+                                        <div class="break-words text-xs text-slate-500">{{ $u->email }}</div>
                                         @if($u->phone)
                                             <div class="text-[11px] text-slate-500"><i data-lucide="phone" class="inline h-3 w-3"></i> {{ $u->phone }}</div>
                                         @endif
@@ -138,7 +138,7 @@
                                 @endif
                             </td>
                             <td class="px-5 py-3.5 text-right">
-                                <div class="flex items-center justify-end gap-1.5">
+                                <div class="record-actions flex items-center justify-end gap-1.5">
                                     <button type="button"
                                             onclick="openEditUserModal(@js($u))"
                                             class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">

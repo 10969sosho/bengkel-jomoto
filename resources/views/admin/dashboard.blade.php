@@ -62,7 +62,7 @@
                     <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">{{ $recentOrders->count() }} Terkini</span>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
+                    <table class="record-list w-full text-sm">
                         <thead class="bg-slate-50/80 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
                             <tr>
                                 <th class="px-5 py-3">WO</th>
@@ -80,11 +80,12 @@
                                         <div class="font-semibold text-slate-800">{{ $order->customer?->name }}</div>
                                         <div class="text-xs text-slate-400">{{ $order->vehicle?->plate_number }} · {{ $order->vehicle?->fullName() }}</div>
                                     </td>
-                                    <td class="px-5 py-3.5 text-slate-600">{{ $order->technician?->name ?? '—' }}</td>
+                                    <td class="px-5 py-3.5 text-slate-600"><span class="text-slate-500 md:hidden">Teknisi · </span>{{ $order->technician?->name ?? '—' }}</td>
                                     <td class="px-5 py-3.5">
                                         <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $order->statusColor() }}">{{ $order->statusLabel() }}</span>
                                     </td>
                                     <td class="px-5 py-3.5 text-right font-medium">
+                                        <span class="text-slate-500 md:hidden">Invoice · </span>
                                         @if($order->invoice)
                                             <a href="{{ route('invoices.print', $order->invoice) }}" target="_blank" class="text-purple-600 hover:underline">
                                                 Rp {{ number_format($order->invoice->grand_total) }}

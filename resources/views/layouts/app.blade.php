@@ -27,6 +27,16 @@
         main :is(input, select, textarea) { max-width: 100%; }
         main { overflow-wrap: anywhere; }
 
+        main table { overflow-wrap: normal; }
+        @media screen and (max-width: 767px) {
+            main .overflow-x-auto > table:not(.record-list) { min-width: max-content; }
+            .record-list, .record-list tbody { display: block; }
+            .record-list thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+            .record-list tbody tr { display: grid; gap: .5rem; padding: 1rem; }
+            .record-list tbody td { display: block; min-width: 0; padding: 0; text-align: left; overflow-wrap: break-word; }
+            .record-list .record-actions { justify-content: flex-start; }
+        }
+
         .nav-txt {
             max-width: 200px; overflow: hidden; white-space: nowrap; opacity: 1;
             transition: max-width .3s cubic-bezier(.4,0,.2,1), opacity .18s ease;
@@ -101,7 +111,7 @@
     ];
     $menuGroups = $menus[$role] ?? [];
     $initials = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $user?->name ?? 'J'), 0, 1)) ?: 'J';
-    $pageTitle = trim($__env->yieldContent('page_title') ?? '');
+    $pageTitle = html_entity_decode(trim($__env->yieldContent('page_title') ?? ''), ENT_QUOTES, 'UTF-8');
     $pageIcon = trim($__env->yieldContent('page_icon') ?? '');
 @endphp
 
@@ -215,7 +225,7 @@
                 </div>
             </div>
 
-            <div class="ml-auto flex items-center gap-2">
+            <div class="ml-auto hidden items-center gap-2 lg:flex">
                 {{-- User login --}}
                 <div class="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-1.5 shadow-sm">
                     <span class="grid h-7 w-7 place-items-center rounded-full bg-slate-900 text-[10px] font-black uppercase text-lime-300">
