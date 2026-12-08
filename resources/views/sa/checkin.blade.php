@@ -29,7 +29,7 @@
     </div>
 @endif
 
-<form method="POST" action="{{ route('sa.checkin.store') }}" enctype="multipart/form-data" class="space-y-6" novalidate>
+<form method="POST" action="{{ route('sa.checkin.store') }}" enctype="multipart/form-data" class="space-y-4" novalidate>
     @csrf
     <div id="checkin-validation-summary" class="hidden rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert" aria-live="polite">
         <div class="font-bold">Periksa kembali isian berikut:</div>
@@ -40,7 +40,7 @@
     @endif
 
     {{-- CARD 1: DATA PELANGGAN & PENANGGUNG JAWAB --}}
-    <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+    <div data-form-step="0" class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
                 <span class="grid h-6 w-6 place-items-center rounded-lg bg-amber-400 text-black">
@@ -131,7 +131,7 @@
     </div>
 
     {{-- CARD 2: DATA KENDARAAN --}}
-    <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+    <div data-form-step="1" class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
                 <span class="grid h-6 w-6 place-items-center rounded-lg bg-sky-400 text-black">
@@ -260,6 +260,12 @@
                        class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-lime-400 focus:bg-white">
             </div>
 
+        </div>
+    </div>
+
+    <div data-form-step="2" class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+        <div class="mb-4 border-b border-slate-100 pb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Bagian 3 · Informasi Kunjungan</div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {{-- Tanggal Kunjungan --}}
             <div>
                 <label class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Tanggal Kunjungan *</label>
@@ -308,8 +314,12 @@
                    class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-lime-400 focus:bg-white">
         </div>
 
+    </div>
+
+    <div data-form-step="3" class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+        <div class="mb-4 border-b border-slate-100 pb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Bagian 4 · Foto Kendaraan</div>
         {{-- Upload Foto Odo & BBM --}}
-        <div class="mt-4 grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+        <div class="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
             <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5">
                 <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
                     <i data-lucide="camera" class="inline h-3.5 w-3.5 text-indigo-600"></i> Foto Odometer Masuk
@@ -342,7 +352,7 @@
     </div>
 
     {{-- CARD 3: KELUHAN & DIAGNOSA SA --}}
-    <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+    <div data-form-step="4" class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
         <div class="flex items-center gap-2 border-b border-slate-100 pb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
             <span class="grid h-6 w-6 place-items-center rounded-lg bg-indigo-400 text-white">
                 <i data-lucide="message-square" class="h-3.5 w-3.5"></i>
@@ -380,7 +390,7 @@
     </div>
 
     {{-- CARD 4: CHECKLIST DOKUMEN & PERLENGKAPAN --}}
-    <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+    <div data-form-step="5" class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
         <div class="flex items-center gap-2 border-b border-slate-100 pb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
             <span class="grid h-6 w-6 place-items-center rounded-lg bg-emerald-400 text-black">
                 <i data-lucide="folder-check" class="h-3.5 w-3.5"></i>
@@ -408,7 +418,7 @@
     </div>
 
     {{-- CARD 5: CHECKLIST EKSTERIOR & UPLOAD FOTO EKSTERIOR --}}
-    <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+    <div data-form-step="6" class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
                 <span class="grid h-6 w-6 place-items-center rounded-lg bg-lime-300 text-black">
@@ -447,9 +457,18 @@
             </div>
         </div>
 
-        <div class="mt-5 space-y-5">
-            @foreach($exteriorSections as $sectionName => $items)
-                <div class="rounded-2xl border border-slate-100 bg-slate-50/50 p-4">
+    </div>
+
+    @foreach($exteriorSections as $sectionName => $items)
+        <div data-form-step="5" class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <div class="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Checklist Eksterior</div>
+                <div class="flex items-center gap-2 text-xs font-semibold">
+                    <span class="text-emerald-700">G · Baik</span>
+                    <span class="text-rose-700">R · Perlu perbaikan</span>
+                </div>
+            </div>
+            <div class="rounded-2xl border border-slate-100 bg-slate-50/50 p-4">
                     <h3 class="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-700">{{ $sectionName }}</h3>
                     <div class="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                         @foreach($items as $itemKey => $itemLabel)
@@ -468,13 +487,18 @@
                             </div>
                         @endforeach
                     </div>
-                </div>
-            @endforeach
+            </div>
         </div>
+    @endforeach
+
+    <div id="form-step-navigation" class="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+        <button type="button" id="form-step-back" class="hidden rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">Kembali</button>
+        <span id="form-step-counter" class="text-sm font-semibold text-slate-500"></span>
+        <button type="button" id="form-step-next" class="ml-auto rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-lime-300">Lanjut</button>
     </div>
 
     {{-- Submit action bar --}}
-    <div class="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
+    <div data-form-step="5" class="hidden flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <a href="{{ $booking ? route('sa.bookings.show', $booking) : route('sa.index') }}"
            class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100">
             Batal
@@ -486,37 +510,120 @@
     </div>
 </form>
 
+<dialog id="photo-preview-dialog" class="m-auto max-h-[90dvh] max-w-[94vw] rounded-2xl bg-slate-950 p-2 backdrop:bg-slate-950/80">
+    <div class="flex justify-end pb-2">
+        <button type="button" id="photo-preview-close" class="rounded-lg px-3 py-2 text-sm font-semibold text-white">Tutup</button>
+    </div>
+    <img id="photo-preview-image" src="" alt="Pratinjau foto" class="max-h-[78dvh] max-w-[90vw] rounded-lg object-contain">
+</dialog>
+
 <script>
     const checkinForm = document.querySelector('form[action="{{ route('sa.checkin.store') }}"]');
     const imageInputs = checkinForm.querySelectorAll('input[type="file"][accept="image/*"]:not(.hidden)');
     const validationSummary = document.getElementById('checkin-validation-summary');
     const offsiteAddress = checkinForm.querySelector('[name="offsite_address"]');
 
-    checkinForm.addEventListener('submit', (event) => {
-        offsiteAddress.required = locationTypeSelect.value === 'offsite';
+    const stepSections = Array.from(checkinForm.querySelectorAll('[data-form-step]'));
+    const stepBack = document.getElementById('form-step-back');
+    const stepNext = document.getElementById('form-step-next');
+    const stepCounter = document.getElementById('form-step-counter');
+    const stepNavigation = document.getElementById('form-step-navigation');
+    let activeStep = 0;
 
-        const invalidFields = Array.from(checkinForm.querySelectorAll('[required]'))
-            .filter((field) => !field.disabled && !field.checkValidity());
+    function showStep(step) {
+        activeStep = step;
+        stepSections.forEach((section, index) => {
+            section.classList.toggle('hidden', index !== step);
+        });
+        stepNavigation.classList.toggle('hidden', step === stepSections.length - 1);
+        stepBack.classList.toggle('hidden', step === 0);
+        stepCounter.textContent = 'Bagian ' + (step + 1) + ' dari ' + (stepSections.length - 1);
+        stepNext.textContent = step === stepSections.length - 2 ? 'Lihat ringkasan' : 'Lanjut';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
-        if (invalidFields.length === 0) {
-            return;
+    function validateStep(step) {
+        const section = stepSections[step];
+        if (step === 2) {
+            offsiteAddress.required = locationTypeSelect.value === 'offsite';
         }
 
-        event.preventDefault();
+        const invalidFields = Array.from(section.querySelectorAll('[required]'))
+            .filter((field) => !field.disabled && !field.checkValidity());
+        if (invalidFields.length === 0) {
+            validationSummary.classList.add('hidden');
+            return true;
+        }
+
         const list = validationSummary.querySelector('ul');
         list.replaceChildren(...invalidFields.map((field) => {
             const item = document.createElement('li');
             const label = field.closest('div')?.querySelector('label')?.innerText.replace('*', '').trim();
             item.textContent = label || field.name.replaceAll('_', ' ');
             field.classList.add('border-rose-400', 'bg-rose-50');
-            field.addEventListener('input', () => field.classList.remove('border-rose-400', 'bg-rose-50'), { once: true });
             return item;
         }));
-
         validationSummary.classList.remove('hidden');
         validationSummary.scrollIntoView({ behavior: 'smooth', block: 'center' });
         invalidFields[0].focus({ preventScroll: true });
+        return false;
+    }
+
+    stepBack.addEventListener('click', () => showStep(Math.max(0, activeStep - 1)));
+    stepNext.addEventListener('click', () => {
+        if (validateStep(activeStep)) {
+            showStep(activeStep + 1);
+        }
     });
+
+    checkinForm.addEventListener('submit', (event) => {
+        offsiteAddress.required = locationTypeSelect.value === 'offsite';
+        const invalidStep = stepSections.slice(0, -1).findIndex((section) =>
+            Array.from(section.querySelectorAll('[required]'))
+                .some((field) => !field.disabled && !field.checkValidity())
+        );
+
+        if (invalidStep !== -1) {
+            event.preventDefault();
+            showStep(invalidStep);
+            validateStep(invalidStep);
+        }
+    });
+
+    const previewDialog = document.getElementById('photo-preview-dialog');
+    const previewImage = document.getElementById('photo-preview-image');
+    document.getElementById('photo-preview-close').addEventListener('click', () => previewDialog.close());
+
+    function renderPhotoPreviews(input) {
+        const previewKey = input.id + '-previews';
+        let previewContainer = document.getElementById(previewKey);
+        if (!previewContainer) {
+            previewContainer = document.createElement('div');
+            previewContainer.id = previewKey;
+            previewContainer.className = 'mt-3 flex flex-wrap gap-2';
+            input.parentElement.parentElement.append(previewContainer);
+        }
+
+        previewContainer.replaceChildren();
+        Array.from(input.files).forEach((file) => {
+            const imageUrl = URL.createObjectURL(file);
+            const previewButton = document.createElement('button');
+            previewButton.type = 'button';
+            previewButton.className = 'overflow-hidden rounded-xl border border-slate-200';
+            previewButton.setAttribute('aria-label', 'Lihat foto ' + file.name);
+            const thumbnail = document.createElement('img');
+            thumbnail.src = imageUrl;
+            thumbnail.alt = file.name;
+            thumbnail.className = 'h-20 w-20 object-cover';
+            previewButton.append(thumbnail);
+            previewButton.addEventListener('click', () => {
+                previewImage.src = imageUrl;
+                previewImage.alt = file.name;
+                previewDialog.showModal();
+            });
+            previewContainer.append(previewButton);
+        });
+    }
 
     async function compressImage(file) {
         if (file.size <= 300 * 1024) {
@@ -564,6 +671,7 @@
                 const transfer = new DataTransfer();
                 files.forEach((file) => transfer.items.add(file));
                 input.files = transfer.files;
+                renderPhotoPreviews(input);
             } catch (error) {
                 alert('Foto tidak dapat diproses. Coba pilih foto lain dengan format JPG atau PNG.');
                 input.value = '';
@@ -578,6 +686,7 @@
     const vehicleSelect = document.getElementById('vehicle_select');
     const locationTypeSelect = document.getElementById('location_type');
     const offsiteBox = document.getElementById('offsite_box');
+    showStep(0);
 
     locationTypeSelect?.addEventListener('change', (e) => {
         if (e.target.value === 'offsite') {
