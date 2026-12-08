@@ -13,6 +13,7 @@ class ServiceOrder extends Model
 {
     protected $fillable = [
         'wo_number',
+        'promo_voucher_id',
         'customer_id',
         'vehicle_id',
         'sa_id',
@@ -69,6 +70,11 @@ class ServiceOrder extends Model
             'estimate_discount' => 'decimal:2',
             'estimate_tax' => 'decimal:2',
         ];
+    }
+
+    public function promoVoucher(): BelongsTo
+    {
+        return $this->belongsTo(PromoVoucher::class);
     }
 
     public function customer(): BelongsTo

@@ -105,6 +105,7 @@
             ]],
             ['label' => 'MASTER & KATALOG', 'items' => [
                 ['text' => 'Kelola User & Role', 'route' => 'admin.users', 'icon' => 'user-cog'],
+                ['text' => 'Voucher Promo', 'route' => 'admin.promo.index', 'icon' => 'ticket'],
                 ['text' => 'Pricelist Jasa', 'route' => 'admin.pricelist', 'icon' => 'tags'],
                 ['text' => 'Sub Material', 'route' => 'admin.subMaterials', 'icon' => 'package'],
                 ['text' => 'Performa Teknisi', 'route' => 'admin.index', 'anchor' => 'performa', 'icon' => 'chart-no-axes-column-increasing'],

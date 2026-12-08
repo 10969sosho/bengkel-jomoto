@@ -93,6 +93,46 @@ class CustomerBookingTest extends TestCase
             ->assertSee('Lihat Foto STNK');
     }
 
+    public function test_voucher_is_redeemed_once_and_keeps_both_free_items_in_the_estimate(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $sa = User::factory()->create(['role' => 'sa']);
+        $technician = User::factory()->create(['role' => 'teknisi']);
+        $vehicle = $this->vehicle($customer);
+
+        $this->actingAs($admin)->post(route('admin.promo.store'), [
+            'code' => 'jomoto-001', 'oil_name' => 'Oli Standar 10W-30',
+            'expires_on' => today()->addWeek()->toDateString(),
+        ])->assertSessionHas('success');
+
+        $booking = [
+            'vehicle_id' => $vehicle->id, 'customer_complaint' => 'Pengecekan promo',
+            'odometer' => 1000, 'location_type' => 'onsite', 'promo_code' => 'jomoto-001',
+            'stnk_photo' => UploadedFile::fake()->image('stnk.jpg'),
+        ];
+
+        $this->actingAs($customer)->post(route('customer.orders.store'), $booking)
+            ->assertRedirectToRoute('customer.index');
+        $this->post(route('customer.orders.store'), $booking)->assertSessionHasErrors('promo_code');
+
+        $order = ServiceOrder::sole();
+        $this->assertNull($order->coupon_milestone);
+        $this->assertSame(2, $order->items()->where('is_free', true)->count());
+        $order->inspection()->create(['technician_id' => $technician->id, 'checklist' => []]);
+
+        $this->actingAs($sa)->post(route('sa.estimate', $order))->assertSessionHas('success');
+        $this->post(route('sa.estimate', $order), ['items' => [[
+            'item_type' => 'sparepart', 'item_name' => 'Selisih upgrade oli',
+            'quantity' => 1, 'unit_price' => 30000,
+        ]]])->assertSessionHas('success');
+
+        $this->assertSame(3, $order->items()->count());
+        $this->assertSame(2, $order->items()->where('is_free', true)->count());
+        $this->assertSame(3300, (int) $order->fresh()->estimate_tax);
+    }
+
     private function user(string $name, string $role): User
     {
         return User::create([

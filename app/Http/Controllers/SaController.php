@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Inspection;
 use App\Models\Invoice;
+use App\Models\PromoVoucher;
 use App\Models\ServiceAddition;
 use App\Models\ServiceOrder;
 use App\Models\ServicePricelist;
@@ -73,13 +74,17 @@ class SaController extends Controller
         $booking = isset($data['booking_id'])
             ? ServiceOrder::where('status', 'draft')->whereNull('sa_id')->findOrFail($data['booking_id'])
             : null;
+        if ($booking?->promo_voucher_id && $data['location_type'] !== 'onsite') {
+            return back()->withInput()->with('error', 'WO voucher hanya berlaku untuk servis di bengkel.');
+        }
+
         if ($booking) {
             $data['customer_id'] = $booking->customer_id;
             $data['vehicle_id'] = $booking->vehicle_id;
         }
 
         $vehicle = Vehicle::findOrFail($data['vehicle_id']);
-        $coupon = ServiceOrder::couponForOdometer($vehicle, $data['odometer'], $booking?->id);
+        $coupon = $booking?->promo_voucher_id ? null : ServiceOrder::couponForOdometer($vehicle, $data['odometer'], $booking?->id);
         $offsite = $data['location_type'] === 'offsite';
 
         $orderData = [
@@ -119,7 +124,7 @@ class SaController extends Controller
     public function show(ServiceOrder $serviceOrder): View
     {
         $serviceOrder->load([
-            'customer', 'vehicle', 'technician', 'sa', 'items', 'inspection', 'workLogs', 'invoice', 'serviceAdditions',
+            'customer', 'vehicle', 'technician', 'sa', 'items', 'inspection', 'workLogs', 'invoice', 'serviceAdditions', 'promoVoucher',
         ]);
 
         $pricelists = ServicePricelist::active()->orderBy('category')->orderBy('service_name')->get();
@@ -312,7 +317,7 @@ class SaController extends Controller
             'sa_diagnosis' => ['nullable', 'string', 'max:2000'],
             'estimate_discount' => ['nullable', 'numeric', 'min:0'],
             'estimate_tax' => ['nullable', 'numeric', 'min:0'],
-            'items' => ['required', 'array', 'min:1'],
+            'items' => $serviceOrder->promo_voucher_id ? ['sometimes', 'array'] : ['required', 'array', 'min:1'],
             'items.*.item_type' => ['required', 'in:service,sparepart,sub_material'],
             'items.*.item_name' => ['required', 'string', 'max:255'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
@@ -320,7 +325,7 @@ class SaController extends Controller
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
             'items.*.is_free' => ['nullable', 'in:1,on,true'],
             'items.*.free_reason' => ['nullable', 'string', 'max:255'],
-            'items.*.category' => ['nullable', 'string', 'max:255'],
+            'items.*.category' => ['nullable', 'string', 'max:255', Rule::notIn([PromoVoucher::ITEM_CATEGORY])],
             'items.*.service_action' => ['nullable', 'string', 'max:10'],
         ]);
 
@@ -330,12 +335,14 @@ class SaController extends Controller
                 return null;
             }
 
-            $serviceOrder->items()->delete();
+            $serviceOrder->items()->where(fn ($query) => $query
+                ->whereNull('category')->orWhere('category', '!=', PromoVoucher::ITEM_CATEGORY))
+                ->delete();
 
             $totalGross = 0;
             $totalItemDiscount = 0;
 
-            foreach ($data['items'] as $item) {
+            foreach ($data['items'] ?? [] as $item) {
                 $isFree = ! empty($item['is_free']);
                 $qty = (int) $item['quantity'];
                 $unitPrice = (int) $item['unit_price'];
@@ -531,7 +538,7 @@ class SaController extends Controller
 
     public function showBooking(ServiceOrder $booking): View
     {
-        $booking->load(['customer', 'vehicle']);
+        $booking->load(['customer', 'vehicle', 'promoVoucher']);
         $pricelistNames = ServicePricelist::pluck('service_name', 'id')->all();
 
         return view('sa.booking-detail', compact('booking', 'pricelistNames'));
@@ -606,6 +613,11 @@ class SaController extends Controller
             'customer_complaint' => 'Deskripsi Keluhan Pelanggan',
         ]);
 
+        $booking = isset($data['booking_id']) ? ServiceOrder::findOrFail($data['booking_id']) : null;
+        if ($booking?->promo_voucher_id && $data['location_type'] !== 'onsite') {
+            return back()->withInput()->with('error', 'WO voucher hanya berlaku untuk servis di bengkel.');
+        }
+
         $customer = User::findOrFail($data['customer_id']);
         $customerUpdate = array_filter([
             'name' => $data['customer_name'] ?? null,
@@ -633,12 +645,8 @@ class SaController extends Controller
             $vehicle->update($vehicleUpdate);
         }
 
-        $booking = isset($data['booking_id'])
-            ? ServiceOrder::findOrFail($data['booking_id'])
-            : null;
-
         $order = DB::transaction(function () use ($data, $booking, $vehicle, $request): ServiceOrder {
-            $coupon = ServiceOrder::couponForOdometer($vehicle, $data['odometer'], $booking?->id);
+            $coupon = $booking?->promo_voucher_id ? null : ServiceOrder::couponForOdometer($vehicle, $data['odometer'], $booking?->id);
             $offsite = $data['location_type'] === 'offsite';
 
             $orderAttributes = [

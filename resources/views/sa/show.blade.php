@@ -266,6 +266,12 @@
                     </div>
                 @endif
 
+                @if($serviceOrder->promoVoucher)
+                    <div class="my-3 rounded-xl bg-lime-50 p-3 text-sm text-lime-900">
+                        <strong>Voucher {{ $serviceOrder->promoVoucher->code }}</strong>
+                        <p>Pengecekan dan {{ $serviceOrder->promoVoucher->oil_name }} sudah masuk sebagai item gratis. Tambahkan selisih upgrade oli atau biaya perbaikan sebagai item terpisah.</p>
+                    </div>
+                @endif
                 <div id="estimate-editor" @if($serviceOrder->status === 'completed') class="hidden" @endif>
                 @if(! $serviceOrder->inspection)
                     <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-800">
@@ -726,7 +732,7 @@
     $subMaterialsData = $subMaterials->map(function ($s) {
         return ['name' => $s->name, 'price' => (int) $s->default_price];
     });
-    $existingItemsData = $serviceOrder->items->map(function ($i) {
+    $existingItemsData = $serviceOrder->items->where('category', '!=', \App\Models\PromoVoucher::ITEM_CATEGORY)->map(function ($i) {
         return [
             'item_type' => $i->item_type,
             'category' => $i->category,
@@ -1062,7 +1068,7 @@
     existingItems.forEach(item => addRow(item.item_type, item));
 
     document.getElementById('estimate-form').addEventListener('submit', e => {
-        if (!body.children.length) {
+        if (!body.children.length && !@js((bool) $serviceOrder->promo_voucher_id)) {
             e.preventDefault();
             alert('Tambahkan minimal 1 item estimasi.');
         }

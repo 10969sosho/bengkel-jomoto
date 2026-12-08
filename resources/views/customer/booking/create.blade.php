@@ -122,9 +122,21 @@
                 </div>
             </section>
 
+            <section data-booking-step class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h2 tabindex="-1" class="text-lg font-bold text-slate-900">Voucher Promo</h2>
+                <label class="block text-sm font-semibold">Kode promo (opsional)
+                    <input id="promo-code" name="promo_code" maxlength="32" value="{{ old('promo_code') }}" autocomplete="off" autocapitalize="characters"
+                           placeholder="Masukkan kode voucher" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-base uppercase">
+                </label>
+                <p class="text-xs text-slate-600">Voucher mencakup pengecekan dan satu oli standar gratis untuk booking di bengkel. Dengan voucher, pilihan katalog bersifat opsional.</p>
+                @error('promo_code')
+                    <p class="text-sm text-rose-700">{{ $message }}</p>
+                @enderror
+
+            </section>
+
             <section data-booking-step data-booking-services class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <h2 tabindex="-1" class="text-lg font-bold text-slate-900">Pilih layanan servis</h2>
-
                 <p class="mb-2 text-xs text-slate-400">Pilih layanan servis yang dibutuhkan pada kendaraan Anda. Estimasi biaya akhir akan dikonfirmasi lewat lembar estimasi oleh Sales Adviser.</p>
                 <div class="grid gap-2 sm:grid-cols-2">
                     @forelse($pricelists->groupBy('category') as $rows)
@@ -287,7 +299,7 @@
     function validateBookingStep(step) {
         const invalid = step.querySelector(':invalid');
         const missingService = step.hasAttribute('data-booking-services') &&
-            !serviceChoices.some((input) => input.checked);
+            !document.getElementById('promo-code').value.trim() && !serviceChoices.some((input) => input.checked);
 
         if (!invalid && !missingService) return true;
 

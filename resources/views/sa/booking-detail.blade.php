@@ -15,6 +15,12 @@
     </div>
 </div>
 
+@if($booking->promoVoucher)
+    <div class="mb-4 rounded-xl border border-lime-200 bg-lime-50 p-3 text-sm text-lime-900">
+        <strong>Voucher {{ $booking->promoVoucher->code }}</strong> · Pengecekan dan {{ $booking->promoVoucher->oil_name }} gratis
+    </div>
+@endif
+
 <div class="grid gap-6 lg:grid-cols-3">
     {{-- Left 2 cols: Main details --}}
     <div class="space-y-6 lg:col-span-2">

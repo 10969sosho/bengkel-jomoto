@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\PromoVoucherController;
 use App\Http\Controllers\SaController;
 use App\Http\Controllers\ServiceAdditionController;
 use App\Http\Controllers\TeknisiController;
@@ -80,6 +81,8 @@ Route::middleware('role:customer')->prefix('customer')->name('customer.')->group
 
 Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('index');
+    Route::get('/promo', [PromoVoucherController::class, 'index'])->name('promo.index');
+    Route::post('/promo', [PromoVoucherController::class, 'store'])->name('promo.store');
     Route::get('/pricelist', [AdminController::class, 'pricelist'])->name('pricelist');
     Route::post('/pricelist', [AdminController::class, 'storePricelist'])->name('pricelist.store');
     Route::put('/pricelist/{pricelist}', [AdminController::class, 'updatePricelist'])->name('pricelist.update');

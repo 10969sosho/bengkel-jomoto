@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PromoVoucher;
 use App\Models\ServiceOrder;
 use App\Models\ServicePricelist;
 use App\Services\WhatsAppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CustomerController extends Controller
@@ -88,34 +91,59 @@ class CustomerController extends Controller
             'location_type' => ['required', 'in:onsite,offsite'],
             'offsite_address' => ['required_if:location_type,offsite', 'nullable', 'string', 'max:1000'],
             'location_notes' => ['nullable', 'string', 'max:255'],
-            'requested_services' => ['required', 'array', 'min:1'],
+            'promo_code' => ['nullable', 'string', 'max:32', 'alpha_dash:ascii'],
+            'requested_services' => ['required_without:promo_code', 'array', 'min:1'],
             'requested_services.*' => ['integer', 'distinct', Rule::exists('service_pricelists', 'id')->where('is_active', true)],
             'stnk_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $vehicle = $request->user()->vehicles()->findOrFail($data['vehicle_id']);
-        $coupon = ServiceOrder::couponForOdometer($vehicle, $data['odometer']);
-        $offsite = $data['location_type'] === 'offsite';
-        $vehicle->update(['last_odometer' => $data['odometer']]);
+        $order = DB::transaction(function () use ($data, $request, $vehicle): ServiceOrder {
+            $voucher = null;
+            if (! empty($data['promo_code'])) {
+                $voucher = PromoVoucher::where('code', strtoupper($data['promo_code']))->lockForUpdate()->first();
+                if (! $voucher || $voucher->expires_on->isBefore(today()) || $voucher->serviceOrder()->exists()) {
+                    throw ValidationException::withMessages(['promo_code' => 'Kode promo tidak tersedia, sudah digunakan, atau kedaluwarsa.']);
+                }
+                if ($data['location_type'] !== 'onsite') {
+                    throw ValidationException::withMessages(['promo_code' => 'Voucher hanya berlaku untuk servis di bengkel.']);
+                }
+            }
 
-        $order = ServiceOrder::create([
-            'wo_number' => ServiceOrder::generateWoNumber(),
-            'customer_id' => $request->user()->id,
-            'vehicle_id' => $vehicle->id,
-            'customer_complaint' => $data['customer_complaint'],
-            'requested_services' => array_values($data['requested_services']),
-            'stnk_photo' => $request->file('stnk_photo')->store('stnk', 'public'),
-            'odometer' => $data['odometer'],
-            'booking_date' => $data['booking_date'] ?? null,
-            'need_tax_invoice' => (bool) ($data['need_tax_invoice'] ?? false),
-            'service_type' => $coupon['service_type'] ?? ($offsite ? 'home_service' : 'regular'),
-            'coupon_milestone' => $coupon['milestone'] ?? null,
-            'location_type' => $data['location_type'],
-            'offsite_address' => $offsite ? $data['offsite_address'] : null,
-            'location_notes' => $offsite ? ($data['location_notes'] ?? null) : null,
-            'visit_fee' => 0,
-            'status' => 'draft',
-        ]);
+            $coupon = $voucher ? null : ServiceOrder::couponForOdometer($vehicle, $data['odometer']);
+            $offsite = $data['location_type'] === 'offsite';
+            $vehicle->update(['last_odometer' => $data['odometer']]);
+
+            $order = ServiceOrder::create([
+                'promo_voucher_id' => $voucher?->id,
+                'wo_number' => ServiceOrder::generateWoNumber(),
+                'customer_id' => $request->user()->id,
+                'vehicle_id' => $vehicle->id,
+                'customer_complaint' => $data['customer_complaint'],
+                'requested_services' => array_values($data['requested_services'] ?? []),
+                'stnk_photo' => $request->file('stnk_photo')->store('stnk', 'public'),
+                'odometer' => $data['odometer'],
+                'booking_date' => $data['booking_date'] ?? null,
+                'need_tax_invoice' => (bool) ($data['need_tax_invoice'] ?? false),
+                'service_type' => $coupon['service_type'] ?? ($offsite ? 'home_service' : 'regular'),
+                'coupon_milestone' => $coupon['milestone'] ?? null,
+                'location_type' => $data['location_type'],
+                'offsite_address' => $offsite ? $data['offsite_address'] : null,
+                'location_notes' => $offsite ? ($data['location_notes'] ?? null) : null,
+                'visit_fee' => 0,
+                'status' => 'draft',
+            ]);
+            if ($voucher) {
+                foreach ($voucher->benefits() as $benefit) {
+                    $order->items()->create($benefit + [
+                        'category' => PromoVoucher::ITEM_CATEGORY, 'quantity' => 1,
+                        'unit_price' => 0, 'subtotal' => 0, 'is_free' => true, 'free_reason' => $voucher->code,
+                    ]);
+                }
+            }
+
+            return $order;
+        });
 
         $whatsapp->notify($order, "Halo {$order->customer?->name}! Booking servis Anda sudah kami terima dan sedang diproses Sales Adviser.");
 
