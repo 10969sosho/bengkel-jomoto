@@ -35,7 +35,22 @@
 </div>
 
 <div class="space-y-4">
+    @php($currentDate = null)
     @forelse($orders as $order)
+        @php($orderDateObj = $order->scheduled_at ?? $order->created_at)
+        @php($orderDateKey = $orderDateObj->format('Y-m-d'))
+        @if($orderDateKey !== $currentDate)
+            @php($currentDate = $orderDateKey)
+            @php($dateCount = $orders->filter(fn ($o) => ($o->scheduled_at ?? $o->created_at)->format('Y-m-d') === $orderDateKey)->count())
+            <div class="flex items-center gap-3 pt-2 first:pt-0">
+                <div class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
+                    <i data-lucide="calendar" class="h-3.5 w-3.5 text-lime-600"></i>
+                    <span>{{ $orderDateObj->locale('id')->translatedFormat('l, d M Y') }}</span>
+                    <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">{{ $dateCount }} Tugas</span>
+                </div>
+                <div class="h-px flex-1 bg-slate-200/80"></div>
+            </div>
+        @endif
         @php
             $closed = (int) $order->workLogs->whereNotNull('stopped_at')->sum('duration_seconds');
             $open = $order->workLogs->whereNull('stopped_at')->sortByDesc('id')->first();
