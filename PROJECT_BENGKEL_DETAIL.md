@@ -1,6 +1,6 @@
 # 🔧 PROGRAM BENGKEL JOMOTO — Project Blueprint & Roadmap
 
-> **Domain Production**: [bengkel.solusisurabaya.com](https://bengkel.solusisurabaya.com)  
+> **Domain Production**: [bengkel.jomotocenter.com](https://bengkel.jomotocenter.com)
 > **Stack**: Laravel 11 + Blade / Livewire 3 + MySQL  
 > **Target Server**: SSH Alurelab (`emerald.hidden-server.net:31988`, user: `alurelab`)  
 > **Repository**: [https://github.com/10969sosho/bengkel-jomoto](https://github.com/10969sosho/bengkel-jomoto)  
@@ -215,7 +215,7 @@ erDiagram
 ### Milestone 1: Foundation & Deployment Setup
 - [x] Dokumen Blueprint & Skema Alur Service
 - [ ] Inisialisasi Repositori GitHub (`10969sosho/bengkel-jomoto`)
-- [ ] Konfigurasi Subdomain cPanel `bengkel.solusisurabaya.com` di server Alurelab
+- [ ] Konfigurasi Subdomain cPanel `bengkel.jomotocenter.com` di server Alurelab
 - [ ] Inisialisasi Proyek Laravel 11 + Autentikasi & Database Migration
 - [ ] Setup script deployment CI/CD atau Git pull otomatis
 
@@ -240,6 +240,6 @@ erDiagram
 ## 8. Informasi Teknis & Akses Server
 
 - **SSH Server**: `emerald.hidden-server.net:31988` (Alias: `alurelab`)
-- **Web Root Server**: `/home/alurelab/bengkel.solusisurabaya.com/public`
+- **Web Root Server**: `/home/alurelab/bengkel.jomotocenter.com/public`
 - **Database Engine**: MariaDB / MySQL 8
 - **PHP Version**: PHP 8.2 / 8.3

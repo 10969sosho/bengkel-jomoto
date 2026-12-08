@@ -28,6 +28,7 @@ Silakan baca file detail arsitektur dan rancangan database di:
 
 ## 🌐 Deployment
 
-- **Production Domain**: [bengkel.solusisurabaya.com](https://bengkel.solusisurabaya.com)
+- **Production Domain**: [bengkel.jomotocenter.com](https://bengkel.jomotocenter.com)
 - **Server**: Alurelab Hosting (`emerald.hidden-server.net:31988`)
-- **Web Root**: `/home/alurelab/bengkel.solusisurabaya.com/public`
+- **Checkout aplikasi**: `/home/alurelab/bengkel.jomotocenter.com_app`
+- **Web Root**: `/home/alurelab/bengkel.jomotocenter.com/public`
