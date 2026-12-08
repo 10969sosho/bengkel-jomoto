@@ -60,6 +60,9 @@
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
         #sidebar ::-webkit-scrollbar-thumb { background: #3f3f46; }
+        @media (max-width: 639px) {
+            .customer-content :is(input, select, textarea) { font-size: 16px; }
+        }
     </style>
 </head>
 <body class="min-h-screen bg-zinc-100 text-slate-700 antialiased">
@@ -271,7 +274,7 @@
     </header>
 
     {{-- Content --}}
-    <main class="flex-1 px-4 py-6 sm:px-6">
+    <main class="flex-1 px-4 py-6 sm:px-6 {{ $role === 'customer' ? 'customer-content' : '' }}">
         @if(session('success'))
             <div class="mb-4 flex items-center gap-2.5 rounded-2xl border border-lime-200 bg-lime-50 px-4 py-3 text-sm font-semibold text-lime-800">
                 <i data-lucide="circle-check" class="h-4 w-4 shrink-0"></i>{{ session('success') }}
@@ -302,7 +305,7 @@
 
 {{-- Floating Action Button --}}
 <a href="https://web.whatsapp.com/" target="_blank" rel="noopener"
-   class="group fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full bg-[#0f1117] p-1.5 sm:py-3 sm:pl-3 sm:pr-4 text-sm font-bold text-white shadow-[0_10px_30px_rgba(15,17,23,.35)] ring-1 ring-white/10 transition duration-300 hover:bg-lime-300 hover:text-black hover:ring-lime-300/40 active:scale-95">
+   class="group fixed bottom-[max(.5rem,env(safe-area-inset-bottom))] right-2 z-40 sm:bottom-6 sm:right-6 flex items-center gap-2 rounded-full bg-[#0f1117] p-1.5 sm:py-3 sm:pl-3 sm:pr-4 text-sm font-bold text-white shadow-[0_10px_30px_rgba(15,17,23,.35)] ring-1 ring-white/10 transition duration-300 hover:bg-lime-300 hover:text-black hover:ring-lime-300/40 active:scale-95">
     <span class="grid h-9 w-9 place-items-center rounded-full bg-lime-300 text-black transition group-hover:bg-black group-hover:text-lime-300">
         <i data-lucide="message-circle-more" class="h-5 w-5"></i>
     </span>

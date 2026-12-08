@@ -10,14 +10,14 @@
         <h1 class="text-xl font-bold text-slate-900">Halo, {{ explode(' ', $user->name)[0] }} 👋</h1>
         <p class="text-sm text-slate-500">Pantau progress servis motor Anda, riwayat perawatan, dan unduh kwitansi.</p>
     </div>
-    <div class="flex flex-wrap gap-2">
+    <div class="grid w-full grid-cols-2 gap-2 sm:w-auto">
         <a href="{{ route('customer.vehicles') }}"
-           class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition hover:bg-slate-50 active:scale-[.98]">
-            <i data-lucide="bike" class="h-4 w-4"></i> Daftar Kendaraan
+           class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center text-sm sm:px-4 font-bold text-slate-600 shadow-sm transition hover:bg-slate-50 active:scale-[.98]">
+            <i data-lucide="bike" class="h-4 w-4 shrink-0"></i> Daftar Kendaraan
         </a>
         <a href="{{ route('customer.booking.create') }}"
-           class="inline-flex items-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-sm font-bold text-black shadow-sm transition hover:bg-lime-400 active:scale-[.98]">
-            <i data-lucide="calendar-plus" class="h-4 w-4"></i> Booking Servis Baru
+           class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-lime-300 px-2 py-2.5 text-center text-sm sm:px-4 font-bold text-black shadow-sm transition hover:bg-lime-400 active:scale-[.98]">
+            <i data-lucide="calendar-plus" class="h-4 w-4 shrink-0"></i> Booking Servis Baru
         </a>
     </div>
 </div>
@@ -44,26 +44,6 @@
                 Belum ada motor terdaftar.
             </div>
         @endforelse
-    </div>
-</section>
-
-<section class="mb-6">
-    <div class="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-dashed border-slate-300 bg-white p-5">
-        <div class="text-sm text-slate-500">
-            Kelola kendaraan dan booking servis lewat halaman khusus:
-            <b class="text-slate-700">Daftar Kendaraan</b> untuk mendaftarkan motor baru,
-            <b class="text-slate-700">Booking Servis</b> untuk mengirim permintaan servis.
-        </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ route('customer.vehicles') }}"
-               class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100 active:scale-95">
-                <i data-lucide="bike" class="h-3.5 w-3.5"></i> Daftar Kendaraan
-            </a>
-            <a href="{{ route('customer.booking.create') }}"
-               class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-700 active:scale-95">
-                <i data-lucide="calendar-plus" class="h-3.5 w-3.5"></i> Booking Servis
-            </a>
-        </div>
     </div>
 </section>
 
@@ -186,14 +166,14 @@
                         </table>
                     </div>
 
-                    <div class="mt-4 flex flex-wrap items-center gap-3">
+                    <div class="mt-4 grid gap-2 sm:grid-cols-2">
                         <a href="{{ route('customer.orders.estimate', $order) }}" target="_blank"
-                           class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-[.98]">
+                           class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-[.98]">
                             <i data-lucide="file-text" class="h-4 w-4 text-slate-500"></i> Lihat Detail Lembar Estimasi Biaya
                         </a>
                         <form method="POST" action="{{ route('customer.orders.approve', $order) }}">
                             @csrf
-                            <button class="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-amber-600 active:scale-[.98]">
+                            <button class="inline-flex h-full min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-3 py-2.5 text-center text-sm font-bold text-white transition hover:bg-amber-600 active:scale-[.98]">
                                 <i data-lucide="check-check" class="h-4 w-4"></i> Setujui Estimasi &amp; Biaya
                             </button>
                         </form>
@@ -252,51 +232,35 @@
     <h2 class="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
         <i data-lucide="history" class="h-4 w-4"></i> Riwayat Servis
     </h2>
-    <div class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="bg-slate-50/80 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                    <tr>
-                        <th class="px-5 py-3">WO</th>
-                        <th class="px-5 py-3">Motor</th>
-                        <th class="px-5 py-3">Tanggal Selesai</th>
-                        <th class="px-5 py-3">Status</th>
-                        <th class="px-5 py-3 text-right">Kwitansi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse($history as $order)
-                        <tr class="transition hover:bg-slate-50/70">
-                            <td class="px-5 py-3.5 font-mono text-sm font-bold text-slate-900">{{ $order->wo_number }}</td>
-                            <td class="px-5 py-3.5 text-slate-600">
-                                {{ $order->vehicle?->fullName() }} · {{ $order->vehicle?->plate_number }}
-                            </td>
-                            <td class="px-5 py-3.5 text-slate-600">
-                                {{ optional($order->actual_completion)->format('d/m/Y') ?? $order->created_at->format('d/m/Y') }}
-                            </td>
-                            <td class="px-5 py-3.5">
+    <div class="space-y-4">
+        @forelse($history->groupBy(fn ($order) => ($order->actual_completion ?? $order->created_at)->toDateString()) as $date => $orders)
+            <div>
+                <time datetime="{{ $date }}" class="mb-1.5 block text-xs font-semibold text-slate-500">{{ ($orders->first()->actual_completion ?? $orders->first()->created_at)->translatedFormat('j M Y') }}</time>
+                <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                    @foreach($orders as $order)
+                        <article class="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="font-mono text-xs font-bold text-slate-600">{{ $order->wo_number }}</span>
                                 <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $order->statusColor() }}">{{ $order->statusLabel() }}</span>
-                            </td>
-                            <td class="px-5 py-3.5 text-right">
-                                @if($order->invoice)
-                                    <a href="{{ route('invoices.print', $order->invoice) }}"
-                                       class="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700 transition hover:bg-purple-100 active:scale-95">
-                                        <i data-lucide="printer" class="h-3.5 w-3.5"></i>
-                                        Cetak ({{ $order->invoice->isPaid() ? 'Lunas' : 'Belum Bayar' }})
-                                    </a>
-                                @else
-                                    <span class="text-slate-300">—</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="px-5 py-10 text-center text-slate-400">Belum ada riwayat servis.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900">{{ $order->vehicle?->fullName() }}</h3>
+                                <p class="text-sm text-slate-500">{{ $order->vehicle?->plate_number }}</p>
+                            </div>
+                            @if($order->invoice)
+                                <a href="{{ route('invoices.print', $order->invoice) }}"
+                                   class="mt-auto inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-3 py-2 text-center text-xs font-bold text-purple-700 hover:bg-purple-100">
+                                    <i data-lucide="printer" class="h-3.5 w-3.5 shrink-0"></i>
+                                    Cetak Kwitansi · {{ $order->invoice->isPaid() ? 'Lunas' : 'Belum Bayar' }}
+                                </a>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+            </div>
+        @empty
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">Belum ada riwayat servis.</div>
+        @endforelse
     </div>
 </section>
 

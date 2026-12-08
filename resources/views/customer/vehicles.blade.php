@@ -10,14 +10,19 @@
         <h1 class="text-xl font-bold text-slate-900">Daftar Kendaraan</h1>
         <p class="text-sm text-slate-500">Motor yang terdaftar di akun Anda beserta odometer terakhir.</p>
     </div>
-    <a href="{{ route('customer.booking.create') }}"
-       class="inline-flex items-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-sm font-bold text-black shadow-sm transition hover:bg-lime-400 active:scale-[.98]">
-        <i data-lucide="calendar-plus" class="h-4 w-4"></i> Booking Servis
-    </a>
+    <div class="grid w-full grid-cols-2 gap-2 sm:w-auto">
+        <a href="{{ route('customer.booking.create') }}"
+           class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2 py-2 text-center text-sm font-bold text-slate-700 shadow-sm sm:px-4">
+            <i data-lucide="calendar-plus" class="h-4 w-4 shrink-0"></i> Booking Servis
+        </a>
+        <button type="button" id="add-vehicle"
+                class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-lime-300 px-2 py-2 text-center text-sm font-bold text-black shadow-sm sm:px-4">
+            <i data-lucide="plus" class="h-4 w-4 shrink-0"></i> Tambah Kendaraan
+        </button>
+    </div>
 </div>
 
-<div class="grid gap-4 lg:grid-cols-3">
-    <section class="lg:col-span-2">
+<section>
         <h2 class="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
             <i data-lucide="bike" class="h-4 w-4"></i> Motor Saya
         </h2>
@@ -47,42 +52,54 @@
                 </div>
             @empty
                 <div class="rounded-3xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-400 sm:col-span-2">
-                    Belum ada motor terdaftar. Daftarkan kendaraan lewat formulir di samping.
+                    Belum ada motor terdaftar. Ketuk Tambah Kendaraan untuk mendaftarkan motor.
                 </div>
             @endforelse
         </div>
-    </section>
+</section>
 
-    <section>
-        <h2 class="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-            <i data-lucide="file-plus-2" class="h-4 w-4"></i> Kendaraan Baru
-        </h2>
-        <div class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
-            <form method="POST" action="{{ route('customer.vehicles.store') }}" class="grid gap-3">
-                @csrf
-                <input name="brand" required placeholder="Merk" value="{{ old('brand') }}"
-                       class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
-                <input name="model" required placeholder="Model" value="{{ old('model') }}"
-                       class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
-                <input name="plate_number" required placeholder="Plat nomor" value="{{ old('plate_number') }}"
-                       class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
-                <input name="engine_number" placeholder="Nomor mesin" value="{{ old('engine_number') }}"
-                       class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
-                <input name="chassis_number" placeholder="Nomor rangka" value="{{ old('chassis_number') }}"
-                       class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
-                <input name="engine_cc" placeholder="Kapasitas Mesin (CC), cth: 150" value="{{ old('engine_cc') }}"
-                       class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
-                <select name="fuel_type" required class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">
-                    <option value="gasoline" @selected(old('fuel_type') === 'gasoline')>Bensin</option>
-                    <option value="electric" @selected(old('fuel_type') === 'electric')>Listrik</option>
-                </select>
-                <input type="number" min="0" name="last_odometer" required placeholder="KM awal" value="{{ old('last_odometer') }}"
-                       class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
-                <button class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-lime-300 transition hover:bg-slate-700 active:scale-[.98]">
-                    Simpan Kendaraan
-                </button>
-            </form>
+<dialog id="vehicle-dialog" aria-labelledby="vehicle-dialog-title"
+        class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-4 text-slate-700 shadow-xl backdrop:bg-slate-950/60 sm:p-5">
+    <h2 id="vehicle-dialog-title" class="mb-3 text-lg font-bold text-slate-900">Tambah Kendaraan</h2>
+    @if($errors->any())
+        <ul class="mb-3 list-inside list-disc rounded-lg bg-rose-50 p-2 text-sm text-rose-800" role="alert">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    @endif
+    <form method="POST" action="{{ route('customer.vehicles.store') }}" class="grid grid-cols-2 gap-2.5">
+        @csrf
+        <input name="brand" aria-label="Merek" required placeholder="Merk" value="{{ old('brand') }}"
+               class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
+        <input name="model" aria-label="Model" required placeholder="Model" value="{{ old('model') }}"
+               class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
+        <input name="plate_number" aria-label="Plat nomor" required placeholder="Plat nomor" value="{{ old('plate_number') }}"
+               class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
+        <input name="engine_number" aria-label="Nomor mesin" placeholder="Nomor mesin" value="{{ old('engine_number') }}"
+               class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
+        <input name="chassis_number" aria-label="Nomor rangka" placeholder="Nomor rangka" value="{{ old('chassis_number') }}"
+               class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
+        <input name="engine_cc" aria-label="Kapasitas mesin (CC)" placeholder="Kapasitas (CC)" value="{{ old('engine_cc') }}"
+               class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
+        <select name="fuel_type" aria-label="Jenis bahan bakar" required class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">
+            <option value="gasoline" @selected(old('fuel_type') === 'gasoline')>Bensin</option>
+            <option value="electric" @selected(old('fuel_type') === 'electric')>Listrik</option>
+        </select>
+        <input type="number" min="0" name="last_odometer" aria-label="KM awal" required placeholder="KM awal" value="{{ old('last_odometer') }}"
+               class="rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
+        <div class="col-span-2 grid grid-cols-2 gap-2">
+            <button type="button" id="close-vehicle-form" class="min-h-11 rounded-xl border border-slate-200 px-2 text-center text-sm font-semibold">Batal</button>
+            <button type="submit" class="min-h-11 rounded-xl bg-slate-900 px-2 text-center text-sm font-bold text-lime-300">Simpan Kendaraan</button>
         </div>
-    </section>
-</div>
+    </form>
+</dialog>
+
+<script>
+    const vehicleDialog = document.getElementById('vehicle-dialog');
+    document.getElementById('add-vehicle').addEventListener('click', () => vehicleDialog.showModal());
+    document.getElementById('close-vehicle-form').addEventListener('click', () => vehicleDialog.close());
+
+    if (@js($errors->any())) vehicleDialog.showModal();
+</script>
 @endsection
