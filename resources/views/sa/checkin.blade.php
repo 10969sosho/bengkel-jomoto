@@ -29,8 +29,12 @@
     </div>
 @endif
 
-<form method="POST" action="{{ route('sa.checkin.store') }}" enctype="multipart/form-data" class="space-y-6">
+<form method="POST" action="{{ route('sa.checkin.store') }}" enctype="multipart/form-data" class="space-y-6" novalidate>
     @csrf
+    <div id="checkin-validation-summary" class="hidden rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert" aria-live="polite">
+        <div class="font-bold">Periksa kembali isian berikut:</div>
+        <ul class="mt-1 list-inside list-disc"></ul>
+    </div>
     @if($booking)
         <input type="hidden" name="booking_id" value="{{ $booking->id }}">
     @endif
@@ -483,6 +487,36 @@
 </form>
 
 <script>
+    const checkinForm = document.querySelector('form[action="{{ route('sa.checkin.store') }}"]');
+    const validationSummary = document.getElementById('checkin-validation-summary');
+    const offsiteAddress = checkinForm.querySelector('[name="offsite_address"]');
+
+    checkinForm.addEventListener('submit', (event) => {
+        offsiteAddress.required = locationTypeSelect.value === 'offsite';
+
+        const invalidFields = Array.from(checkinForm.querySelectorAll('[required]'))
+            .filter((field) => !field.disabled && !field.checkValidity());
+
+        if (invalidFields.length === 0) {
+            return;
+        }
+
+        event.preventDefault();
+        const list = validationSummary.querySelector('ul');
+        list.replaceChildren(...invalidFields.map((field) => {
+            const item = document.createElement('li');
+            const label = field.closest('div')?.querySelector('label')?.innerText.replace('*', '').trim();
+            item.textContent = label || field.name.replaceAll('_', ' ');
+            field.classList.add('border-rose-400', 'bg-rose-50');
+            field.addEventListener('input', () => field.classList.remove('border-rose-400', 'bg-rose-50'), { once: true });
+            return item;
+        }));
+
+        validationSummary.classList.remove('hidden');
+        validationSummary.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        invalidFields[0].focus({ preventScroll: true });
+    });
+
     const customerSelect = document.getElementById('customer_select');
     const vehicleSelect = document.getElementById('vehicle_select');
     const locationTypeSelect = document.getElementById('location_type');

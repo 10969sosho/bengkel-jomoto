@@ -531,6 +531,15 @@ class SaController extends Controller
             'fuel_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'exterior_photos' => ['nullable', 'array'],
             'exterior_photos.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], [], [
+            'customer_id' => 'Akun Pelanggan',
+            'technician_id' => 'Nama Mekanik / Teknisi',
+            'vehicle_id' => 'Kendaraan',
+            'location_type' => 'Lokasi Pelayanan',
+            'offsite_address' => 'Alamat Lengkap Home Service',
+            'odometer' => 'Odometer Masuk (KM)',
+            'fuel_level' => 'Level Bahan Bakar / Baterai',
+            'customer_complaint' => 'Deskripsi Keluhan Pelanggan',
         ]);
 
         $customer = User::findOrFail($data['customer_id']);
