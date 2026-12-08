@@ -18,13 +18,32 @@ class TeknisiController extends Controller
     {
         $orders = ServiceOrder::with(['customer', 'vehicle', 'items', 'workLogs', 'inspection'])
             ->where('technician_id', auth()->id())
-            ->whereIn('status', ['draft', 'inspected', 'waiting_approval', 'approved', 'working', 'completed'])
+            ->whereIn('status', ['draft', 'inspected', 'waiting_approval', 'approved', 'working'])
             ->orderByDesc('id')
             ->get()
-            ->sortBy(fn (ServiceOrder $order) => array_search($order->status, ['working', 'approved', 'inspected', 'waiting_approval', 'draft', 'completed']))
+            ->sortBy(fn (ServiceOrder $order) => array_search($order->status, ['working', 'approved', 'inspected', 'waiting_approval', 'draft']))
             ->values();
 
-        return view('teknisi.dashboard', compact('orders'));
+        return view('teknisi.dashboard', [
+            'orders' => $orders,
+            'pageTitle' => 'Tugas Saya',
+            'pageSubtitle' => 'Antrian tugas aktif yang sedang atau belum selesai dikerjakan.',
+        ]);
+    }
+
+    public function history(): View
+    {
+        $orders = ServiceOrder::with(['customer', 'vehicle', 'items', 'workLogs', 'inspection'])
+            ->where('technician_id', auth()->id())
+            ->whereIn('status', ['draft', 'inspected', 'waiting_approval', 'approved', 'working', 'completed'])
+            ->orderByDesc('id')
+            ->get();
+
+        return view('teknisi.dashboard', [
+            'orders' => $orders,
+            'pageTitle' => 'Semua Tugas',
+            'pageSubtitle' => 'Seluruh riwayat tugas yang pernah dan sedang dikerjakan.',
+        ]);
     }
 
     public function inspect(ServiceOrder $serviceOrder): View

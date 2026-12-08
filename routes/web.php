@@ -55,6 +55,7 @@ Route::middleware('role:sa')->prefix('sa')->name('sa.')->group(function () {
 
 Route::middleware('role:teknisi')->prefix('teknisi')->name('teknisi.')->group(function () {
     Route::get('/', [TeknisiController::class, 'index'])->name('index');
+    Route::get('/semua-tugas', [TeknisiController::class, 'history'])->name('history');
     Route::get('/wo/{serviceOrder}/inspect', [TeknisiController::class, 'inspect'])->name('inspect');
     Route::post('/wo/{serviceOrder}/inspect', [TeknisiController::class, 'saveInspection'])->name('inspect.save');
     Route::post('/wo/{serviceOrder}/confirm-inspection', [TeknisiController::class, 'confirmInspection'])->name('confirmInspection');

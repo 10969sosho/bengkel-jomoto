@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard Teknisi')
-@section('page_title', 'Dashboard Teknisi')
+@section('title', $pageTitle ?? 'Dashboard Teknisi')
+@section('page_title', $pageTitle ?? 'Dashboard Teknisi')
 @section('page_icon', 'wrench')
 
 @section('content')
 <div class="mb-5">
-    <h1 class="text-xl font-bold text-slate-900">Dashboard Teknisi</h1>
-    <p class="text-sm text-slate-500">Antrian tugas, lembar pemeriksaan, timer pengerjaan, dan penyelesaian.</p>
+    <h1 class="text-xl font-bold text-slate-900">{{ $pageTitle ?? 'Dashboard Teknisi' }}</h1>
+    <p class="text-sm text-slate-500">{{ $pageSubtitle ?? 'Antrian tugas, lembar pemeriksaan, timer pengerjaan, dan penyelesaian.' }}</p>
 </div>
 
 <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">

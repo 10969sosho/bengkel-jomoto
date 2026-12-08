@@ -85,6 +85,7 @@
         'teknisi' => [
             ['label' => 'OPERASIONAL', 'items' => [
                 ['text' => 'Tugas Saya', 'route' => 'teknisi.index', 'icon' => 'wrench'],
+                ['text' => 'Semua Tugas', 'route' => 'teknisi.history', 'icon' => 'history'],
             ]],
         ],
         'customer' => [
