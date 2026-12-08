@@ -44,8 +44,8 @@ class TeknisiController extends Controller
         $this->guard($serviceOrder);
 
         $data = $request->validate([
-            'status' => ['nullable', 'array'],
-            'status.*' => ['nullable', 'in:ok,p,s,g'],
+            'exterior' => ['nullable', 'array'],
+            'exterior.*' => ['nullable', 'in:G,R'],
             'findings' => ['nullable', 'string', 'max:3000'],
             'recommendations' => ['nullable', 'string', 'max:3000'],
             'before_photos' => ['nullable', 'array', 'max:5'],
@@ -54,16 +54,21 @@ class TeknisiController extends Controller
             'after_photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
-        $checklist = [];
-        foreach ($serviceOrder->inspectionChecklist() as $key => $label) {
-            $checklist[] = [
-                'key' => $key,
-                'label' => $label,
-                'status' => $data['status'][$key] ?? 'ok',
-            ];
+        $inspection = $serviceOrder->inspection;
+        $existingExterior = $inspection?->exterior_checklist ?? [];
+        $exteriorChecklist = [];
+        foreach (Inspection::EXTERIOR_SECTIONS as $secName => $secItems) {
+            foreach ($secItems as $itemKey => $itemLabel) {
+                $defaultCond = $existingExterior[$itemKey]['condition'] ?? 'G';
+                $cond = $data['exterior'][$itemKey] ?? $defaultCond;
+                $exteriorChecklist[$itemKey] = [
+                    'section' => $secName,
+                    'label' => $itemLabel,
+                    'condition' => $cond === 'R' ? 'R' : 'G',
+                ];
+            }
         }
 
-        $inspection = $serviceOrder->inspection;
         $beforePhotos = $inspection?->before_photos ?? [];
         $afterPhotos = $inspection?->after_photos ?? [];
 
@@ -78,7 +83,7 @@ class TeknisiController extends Controller
             ['service_order_id' => $serviceOrder->id],
             [
                 'technician_id' => auth()->id(),
-                'checklist' => $checklist,
+                'exterior_checklist' => $exteriorChecklist,
                 'findings' => $data['findings'] ?? null,
                 'recommendations' => $data['recommendations'] ?? null,
                 'before_photos' => array_slice($beforePhotos, -10),

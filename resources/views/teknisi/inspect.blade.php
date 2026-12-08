@@ -74,31 +74,6 @@
                     </div>
                 @endif
 
-                @if(!empty($order->inspection->exterior_checklist))
-                    <div class="mt-3 border-t border-slate-100 pt-3">
-                        <div class="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Kondisi Eksterior / Fisik Motor (SA)</div>
-                        @php($groupedExterior = collect($order->inspection->exterior_checklist)->groupBy(fn ($item) => $item['section'] ?? 'LAINNYA'))
-                        <div class="space-y-3">
-                            @foreach($groupedExterior as $sectionName => $items)
-                                <div>
-                                    <div class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">{{ $sectionName }}</div>
-                                    <div class="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
-                                        @foreach($items as $ext)
-                                            @php($isGood = ($ext['condition'] ?? 'G') === 'G')
-                                            <div class="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-xs">
-                                                <span class="text-slate-700">{{ $ext['label'] ?? '' }}</span>
-                                                <span class="rounded px-1.5 py-0.5 font-bold {{ $isGood ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' }}">
-                                                    {{ $isGood ? 'G' : 'R' }}
-                                                </span>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-                @endif
-
                 @php($saPhotos = array_filter([
                     $order->inspection->odometer_photo ? ['label' => 'Odometer', 'path' => $order->inspection->odometer_photo] : null,
                     $order->inspection->fuel_photo ? ['label' => 'BBM', 'path' => $order->inspection->fuel_photo] : null,
@@ -133,24 +108,32 @@
                 <span class="grid h-7 w-7 place-items-center rounded-lg bg-lime-300 text-black">
                     <i data-lucide="list-checks" class="h-4 w-4"></i>
                 </span>
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Checklist Pemeriksaan</h2>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Kondisi Eksterior / Fisik Motor</h2>
             </div>
 
-            <div class="grid gap-2 sm:grid-cols-2">
-                @foreach($checklistItems as $key => $label)
-                    @php($current = $order->inspection && is_array($order->inspection->checklist)
-                        ? (collect($order->inspection->checklist)->firstWhere('key', $key)['status'] ?? null)
-                        : null)
-                    <div class="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 transition hover:border-slate-300 hover:bg-slate-50">
-                        <span class="text-sm font-medium text-slate-700">{{ $label }}</span>
-                        <select name="status[{{ $key }}]"
-                                class="cursor-pointer rounded-lg border-slate-200 px-2 py-1.5 text-xs font-bold outline-none transition focus:ring-2 focus:ring-lime-200
-                                {{ ($current ?? 'ok') === 'ok' ? 'bg-lime-50 text-lime-700' : ((($current ?? 'ok') === 'p' || ($current ?? 'ok') === 's') ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700') }}">
-                            <option value="ok" @selected(($current ?? 'ok') === 'ok')>OK</option>
-                            <option value="p" @selected($current === 'p')>P · Perlu Perhatian</option>
-                            <option value="s" @selected($current === 's')>S · Perlu Servis</option>
-                            <option value="g" @selected($current === 'g')>G · Perlu Ganti</option>
-                        </select>
+            @php($extData = $order->inspection?->exterior_checklist ?? [])
+            <div class="space-y-4">
+                @foreach(\App\Models\Inspection::EXTERIOR_SECTIONS as $secName => $secItems)
+                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5">
+                        <div class="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-500">{{ $secName }}</div>
+                        <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach($secItems as $itemKey => $itemLabel)
+                                @php($cond = old("exterior.$itemKey", $extData[$itemKey]['condition'] ?? 'G'))
+                                <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2">
+                                    <span class="text-xs font-medium text-slate-700">{{ $itemLabel }}</span>
+                                    <div class="flex items-center gap-1">
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="exterior[{{ $itemKey }}]" value="G" class="peer sr-only" @checked($cond === 'G')>
+                                            <span class="inline-block rounded-md px-2 py-0.5 text-xs font-bold text-slate-400 transition peer-checked:bg-emerald-500 peer-checked:text-white">G</span>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="exterior[{{ $itemKey }}]" value="R" class="peer sr-only" @checked($cond === 'R')>
+                                            <span class="inline-block rounded-md px-2 py-0.5 text-xs font-bold text-slate-400 transition peer-checked:bg-red-500 peer-checked:text-white">R</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 @endforeach
             </div>
