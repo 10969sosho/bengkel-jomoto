@@ -35,13 +35,19 @@
 </div>
 
 <div class="space-y-4">
-    @php($currentDate = null)
+    @php
+        $currentDate = null;
+    @endphp
     @forelse($orders as $order)
-        @php($orderDateObj = $order->scheduled_at ?? $order->created_at)
-        @php($orderDateKey = $orderDateObj->format('Y-m-d'))
+        @php
+            $orderDateObj = $order->scheduled_at ?? $order->created_at;
+            $orderDateKey = $orderDateObj->format('Y-m-d');
+        @endphp
         @if($orderDateKey !== $currentDate)
-            @php($currentDate = $orderDateKey)
-            @php($dateCount = $orders->filter(fn ($o) => ($o->scheduled_at ?? $o->created_at)->format('Y-m-d') === $orderDateKey)->count())
+            @php
+                $currentDate = $orderDateKey;
+                $dateCount = $orders->filter(fn ($o) => ($o->scheduled_at ?? $o->created_at)->format('Y-m-d') === $orderDateKey)->count();
+            @endphp
             <div class="flex items-center gap-3 pt-2 first:pt-0">
                 <div class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
                     <i data-lucide="calendar" class="h-3.5 w-3.5 text-lime-600"></i>
