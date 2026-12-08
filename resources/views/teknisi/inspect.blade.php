@@ -84,16 +84,16 @@
                         <div class="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Foto Check-in SA</div>
                         <div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
                             @foreach($saPhotos as $sp)
-                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($sp['path']) }}" target="_blank" rel="noopener" class="group relative block">
-                                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($sp['path']) }}" alt="{{ $sp['label'] }}" class="h-20 w-full rounded-xl object-cover">
+                                <button type="button" onclick="openImageModal('{{ \Illuminate\Support\Facades\Storage::disk('public')->url($sp['path']) }}', '{{ $sp['label'] }}')" class="group relative block w-full text-left">
+                                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($sp['path']) }}" alt="{{ $sp['label'] }}" class="h-20 w-full rounded-xl object-cover transition group-hover:opacity-90">
                                     <span class="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">{{ $sp['label'] }}</span>
-                                </a>
+                                </button>
                             @endforeach
                             @foreach($extPhotos as $ep)
-                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ep) }}" target="_blank" rel="noopener" class="group relative block">
-                                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ep) }}" alt="Eksterior" class="h-20 w-full rounded-xl object-cover">
+                                <button type="button" onclick="openImageModal('{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ep) }}', 'Eksterior')" class="group relative block w-full text-left">
+                                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ep) }}" alt="Eksterior" class="h-20 w-full rounded-xl object-cover transition group-hover:opacity-90">
                                     <span class="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">Eksterior</span>
-                                </a>
+                                </button>
                             @endforeach
                         </div>
                     </div>
@@ -163,16 +163,49 @@
                                class="w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-lime-100 file:px-3 file:py-2 file:font-bold file:text-lime-800">
                         <div id="preview-{{ $phase }}" class="mt-3 grid grid-cols-3 gap-2">
                             @foreach($photos as $photo)
-                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}" target="_blank" rel="noopener">
-                                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}" alt="{{ $label }}" class="h-20 w-full rounded-xl object-cover">
-                                </a>
+                                <button type="button" onclick="openImageModal('{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}', '{{ $label }}')" class="block w-full">
+                                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}" alt="{{ $label }}" class="h-20 w-full rounded-xl object-cover transition hover:opacity-90">
+                                </button>
                             @endforeach
                         </div>
                     </div>
                 @endforeach
             </div>
 
+            <div id="image-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4" onclick="closeImageModal(event)">
+                <div class="relative max-h-[90vh] max-w-4xl" onclick="event.stopPropagation()">
+                    <button type="button" onclick="closeImageModal()" class="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-full bg-white text-slate-900 shadow-lg hover:bg-slate-100">
+                        <i data-lucide="x" class="h-4 w-4"></i>
+                    </button>
+                    <img id="image-lightbox-img" src="" alt="" class="max-h-[85vh] max-w-full rounded-2xl object-contain shadow-2xl">
+                    <div id="image-lightbox-caption" class="mt-2 text-center text-xs font-semibold text-white/90"></div>
+                </div>
+            </div>
+
             <script>
+                function openImageModal(src, caption = '') {
+                    const modal = document.getElementById('image-lightbox');
+                    const img = document.getElementById('image-lightbox-img');
+                    const cap = document.getElementById('image-lightbox-caption');
+                    if (!modal || !img) return;
+                    img.src = src;
+                    img.alt = caption;
+                    if (cap) cap.textContent = caption;
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }
+
+                function closeImageModal() {
+                    const modal = document.getElementById('image-lightbox');
+                    if (!modal) return;
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+
+                document.addEventListener('keydown', e => {
+                    if (e.key === 'Escape') closeImageModal();
+                });
+
                 function previewInspectionPhotos(input, containerId) {
                     const container = document.getElementById(containerId);
                     if (!container) return;
@@ -181,10 +214,12 @@
                         if (!file.type.startsWith('image/')) return;
                         const reader = new FileReader();
                         reader.onload = e => {
-                            const wrap = document.createElement('div');
+                            const wrap = document.createElement('button');
+                            wrap.type = 'button';
                             wrap.setAttribute('data-preview-new', '1');
-                            wrap.className = 'relative';
-                            wrap.innerHTML = `<img src="${e.target.result}" class="h-20 w-full rounded-xl object-cover ring-2 ring-lime-400">`;
+                            wrap.className = 'relative block w-full';
+                            wrap.onclick = () => openImageModal(e.target.result, file.name);
+                            wrap.innerHTML = `<img src="${e.target.result}" class="h-20 w-full rounded-xl object-cover ring-2 ring-lime-400 transition hover:opacity-90">`;
                             container.appendChild(wrap);
                         };
                         reader.readAsDataURL(file);
