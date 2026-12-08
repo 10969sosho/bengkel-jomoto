@@ -159,8 +159,9 @@
                     <div class="rounded-2xl border border-slate-200 p-4">
                         <label class="mb-2 block text-sm font-bold text-slate-700">{{ $label }}</label>
                         <input type="file" name="{{ $phase }}_photos[]" accept="image/jpeg,image/png,image/webp" multiple
+                               onchange="previewInspectionPhotos(this, 'preview-{{ $phase }}')"
                                class="w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-lime-100 file:px-3 file:py-2 file:font-bold file:text-lime-800">
-                        <div class="mt-3 grid grid-cols-3 gap-2">
+                        <div id="preview-{{ $phase }}" class="mt-3 grid grid-cols-3 gap-2">
                             @foreach($photos as $photo)
                                 <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}" target="_blank" rel="noopener">
                                     <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}" alt="{{ $label }}" class="h-20 w-full rounded-xl object-cover">
@@ -170,6 +171,26 @@
                     </div>
                 @endforeach
             </div>
+
+            <script>
+                function previewInspectionPhotos(input, containerId) {
+                    const container = document.getElementById(containerId);
+                    if (!container) return;
+                    container.querySelectorAll('[data-preview-new="1"]').forEach(el => el.remove());
+                    Array.from(input.files || []).forEach(file => {
+                        if (!file.type.startsWith('image/')) return;
+                        const reader = new FileReader();
+                        reader.onload = e => {
+                            const wrap = document.createElement('div');
+                            wrap.setAttribute('data-preview-new', '1');
+                            wrap.className = 'relative';
+                            wrap.innerHTML = `<img src="${e.target.result}" class="h-20 w-full rounded-xl object-cover ring-2 ring-lime-400">`;
+                            container.appendChild(wrap);
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                }
+            </script>
 
             <div class="mt-5 flex justify-end gap-2 border-t border-slate-100 pt-4">
                 <a href="{{ route('teknisi.index') }}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">Batal</a>
