@@ -59,6 +59,70 @@
                         @endif
                     </div>
                 </div>
+
+                @if(!empty($order->inspection->documents_checklist))
+                    <div class="mt-3 border-t border-slate-100 pt-3">
+                        <div class="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Kelengkapan Dokumen &amp; Kunci (SA)</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            @foreach($order->inspection->documents_checklist as $doc)
+                                @php($isAda = ($doc['status'] ?? '') === 'ada')
+                                <span class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold {{ $isAda ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
+                                    {{ $doc['label'] ?? '' }}: {{ $isAda ? 'Ada' : 'Tidak' }}
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                @if(!empty($order->inspection->exterior_checklist))
+                    <div class="mt-3 border-t border-slate-100 pt-3">
+                        <div class="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Kondisi Eksterior / Fisik Motor (SA)</div>
+                        @php($groupedExterior = collect($order->inspection->exterior_checklist)->groupBy(fn ($item) => $item['section'] ?? 'LAINNYA'))
+                        <div class="space-y-3">
+                            @foreach($groupedExterior as $sectionName => $items)
+                                <div>
+                                    <div class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">{{ $sectionName }}</div>
+                                    <div class="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                                        @foreach($items as $ext)
+                                            @php($isGood = ($ext['condition'] ?? 'G') === 'G')
+                                            <div class="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-xs">
+                                                <span class="text-slate-700">{{ $ext['label'] ?? '' }}</span>
+                                                <span class="rounded px-1.5 py-0.5 font-bold {{ $isGood ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' }}">
+                                                    {{ $isGood ? 'G' : 'R' }}
+                                                </span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                @php($saPhotos = array_filter([
+                    $order->inspection->odometer_photo ? ['label' => 'Odometer', 'path' => $order->inspection->odometer_photo] : null,
+                    $order->inspection->fuel_photo ? ['label' => 'BBM', 'path' => $order->inspection->fuel_photo] : null,
+                ]))
+                @php($extPhotos = $order->inspection->exterior_photos ?? [])
+                @if(!empty($saPhotos) || !empty($extPhotos))
+                    <div class="mt-3 border-t border-slate-100 pt-3">
+                        <div class="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Foto Check-in SA</div>
+                        <div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                            @foreach($saPhotos as $sp)
+                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($sp['path']) }}" target="_blank" rel="noopener" class="group relative block">
+                                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($sp['path']) }}" alt="{{ $sp['label'] }}" class="h-20 w-full rounded-xl object-cover">
+                                    <span class="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">{{ $sp['label'] }}</span>
+                                </a>
+                            @endforeach
+                            @foreach($extPhotos as $ep)
+                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ep) }}" target="_blank" rel="noopener" class="group relative block">
+                                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ep) }}" alt="Eksterior" class="h-20 w-full rounded-xl object-cover">
+                                    <span class="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">Eksterior</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </div>
         @endif
 
