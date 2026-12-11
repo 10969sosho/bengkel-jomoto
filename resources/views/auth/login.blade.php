@@ -48,27 +48,6 @@
             </button>
         </form>
 
-        <div class="mt-6 border-t border-slate-100 pt-5">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Login cepat akun demo</p>
-            <div class="mt-2.5 grid grid-cols-2 gap-2">
-                @foreach([
-                    ['email' => 'admin@jomoto.com', 'label' => 'Admin', 'icon' => 'shield-check'],
-                    ['email' => 'sa@jomoto.com', 'label' => 'Sales Adviser', 'icon' => 'clipboard-list'],
-                    ['email' => 'budi.teknisi@jomoto.com', 'label' => 'Teknisi', 'icon' => 'wrench'],
-                    ['email' => 'hendra@gmail.com', 'label' => 'Customer', 'icon' => 'bike'],
-                ] as $demo)
-                    <form method="POST" action="{{ route('login') }}">
-                        @csrf
-                        <input type="hidden" name="email" value="{{ $demo['email'] }}">
-                        <input type="hidden" name="password" value="password">
-                        <button class="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left text-xs font-bold text-slate-700 transition hover:border-lime-500 hover:bg-lime-50 hover:text-slate-900 active:scale-[.98]">
-                            <i data-lucide="{{ $demo['icon'] }}" class="h-4 w-4 shrink-0 text-slate-500"></i>
-                            <span class="truncate">{{ $demo['label'] }}</span>
-                        </button>
-                    </form>
-                @endforeach
-            </div>
-        </div>
     </div>
 
     <p class="mt-6 text-center text-xs text-slate-400">Program Bengkel Jomoto · Laravel + Blade</p>
