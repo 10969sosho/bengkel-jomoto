@@ -61,9 +61,12 @@ return [
     |
     */
 
+    'global_accounts' => env('JOMOTO_GLOBAL_AUTH', false),
+    'global_accounts_url' => env('JOMOTO_GLOBAL_ACCOUNTS_URL'),
+
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
+            'driver' => env('JOMOTO_GLOBAL_AUTH', false) ? 'jomoto_global' : 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
         ],
 

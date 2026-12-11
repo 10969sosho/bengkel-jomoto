@@ -20,6 +20,10 @@ class JomotoCustomerSyncService
      */
     public function sync(): array
     {
+        if (config('auth.global_accounts')) {
+            throw new RuntimeException('Sinkronisasi digantikan oleh JOMOTO GLOBAL.');
+        }
+
         $this->assertConnectionReady();
 
         $columns = Schema::connection(self::CONNECTION)->getColumnListing('users');

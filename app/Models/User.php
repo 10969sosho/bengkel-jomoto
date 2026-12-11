@@ -10,6 +10,13 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
+    public ?string $globalPasswordHash = null;
+
+    public function getAuthPassword()
+    {
+        return $this->globalPasswordHash ?? parent::getAuthPassword();
+    }
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 

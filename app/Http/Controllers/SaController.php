@@ -232,16 +232,20 @@ class SaController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
         ]);
 
-        $customer = User::create($data + [
-            'password' => Str::random(40),
-            'role' => 'customer',
-        ]);
+        $attributes = $data + ['password' => Str::random(40), 'role' => 'customer'];
+        $customer = config('auth.global_accounts')
+            ? app(\App\Auth\GlobalCustomerRegistration::class)->register($attributes)
+            : User::create($attributes);
 
         return redirect()->route('sa.customers.show', $customer)->with('success', 'Customer baru berhasil ditambahkan.');
     }
 
     public function syncJomotoCustomers(): RedirectResponse
     {
+        if (config('auth.global_accounts')) {
+            return back()->with('error', 'Akun Customer CENTER tersedia melalui JOMOTO GLOBAL.');
+        }
+
         try {
             $result = app(JomotoCustomerSyncService::class)->sync();
         } catch (\Throwable $exception) {

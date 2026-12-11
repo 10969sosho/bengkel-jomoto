@@ -28,8 +28,8 @@
         <form method="POST" action="{{ route('login') }}" class="mt-4 space-y-3.5">
             @csrf
             <div>
-                <label for="email" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Email</label>
-                <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username"
+                <label for="email" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">{{ config('auth.global_accounts') ? 'Email atau username' : 'Email' }}</label>
+                <input id="email" type="{{ config('auth.global_accounts') ? 'text' : 'email' }}" name="email" value="{{ old('email') }}" required autofocus autocomplete="username"
                        class="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3 text-base sm:text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-lime-500 focus:bg-white focus:ring-2 focus:ring-lime-400/20">
             </div>
             <div>

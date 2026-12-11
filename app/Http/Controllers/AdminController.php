@@ -228,8 +228,12 @@ class AdminController extends Controller
         return redirect()->route('admin.subMaterials')->with('success', "Sub-material {$name} berhasil dihapus.");
     }
 
-    public function users(Request $request): View
+    public function users(Request $request): View|\Illuminate\Http\RedirectResponse
     {
+        if (config('auth.global_accounts') && config('auth.global_accounts_url')) {
+            return redirect()->away(config('auth.global_accounts_url'));
+        }
+
         $role = $request->query('role', 'all');
         $search = trim((string) $request->query('q', ''));
 
@@ -265,6 +269,10 @@ class AdminController extends Controller
 
     public function storeUser(Request $request)
     {
+        if (config('auth.global_accounts')) {
+            return back()->withErrors(['account' => 'Kelola akun melalui JOMOTO GLOBAL.']);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
@@ -283,6 +291,10 @@ class AdminController extends Controller
 
     public function updateUser(Request $request, User $user)
     {
+        if (config('auth.global_accounts')) {
+            return back()->withErrors(['account' => 'Kelola akun melalui JOMOTO GLOBAL.']);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
@@ -310,6 +322,10 @@ class AdminController extends Controller
 
     public function destroyUser(User $user)
     {
+        if (config('auth.global_accounts')) {
+            return back()->withErrors(['account' => 'Kelola akun melalui JOMOTO GLOBAL.']);
+        }
+
         if ($user->id === auth()->id()) {
             return back()->withErrors(['error' => 'Anda tidak dapat menghapus akun Anda sendiri saat sedang login.']);
         }

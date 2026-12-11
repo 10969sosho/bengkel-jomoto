@@ -18,7 +18,7 @@ class AuthController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', config('auth.global_accounts') ? 'string' : 'email', 'max:191'],
             'password' => ['required', 'string'],
         ]);
 

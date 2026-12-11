@@ -31,6 +31,19 @@ return [
     */
 
     'connections' => [
+        'jomoto_global' => [
+            'driver' => 'mysql',
+            'host' => env('JOMOTO_GLOBAL_DB_HOST', '127.0.0.1'),
+            'port' => env('JOMOTO_GLOBAL_DB_PORT', '3306'),
+            'database' => env('JOMOTO_GLOBAL_DB_DATABASE', 'alurelab_stock'),
+            'username' => env('JOMOTO_GLOBAL_DB_USERNAME'),
+            'password' => env('JOMOTO_GLOBAL_DB_PASSWORD'),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => true,
+        ],
+
 
         'sqlite' => [
             'driver' => 'sqlite',
