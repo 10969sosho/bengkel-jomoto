@@ -48,6 +48,10 @@
             </button>
         </form>
 
+        <a href="https://jomotocenter.com/register"
+           class="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-center text-sm font-bold text-slate-700 transition hover:border-lime-500 hover:bg-lime-50 focus-visible:outline-2 focus-visible:outline-lime-500">
+            Daftar sebagai Customer
+        </a>
     </div>
 
     <p class="mt-6 text-center text-xs text-slate-400">Program Bengkel Jomoto · Laravel + Blade</p>
