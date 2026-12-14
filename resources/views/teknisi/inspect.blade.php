@@ -157,10 +157,18 @@
                 @foreach(['before' => 'Foto Sebelum Perbaikan', 'after' => 'Foto Sesudah Perbaikan'] as $phase => $label)
                     @php($photos = $order->inspection?->{$phase.'_photos'} ?? [])
                     <div class="rounded-2xl border border-slate-200 p-4">
-                        <label class="mb-2 block text-sm font-bold text-slate-700">{{ $label }}</label>
-                        <input type="file" name="{{ $phase }}_photos[]" accept="image/jpeg,image/png,image/webp" data-max-photos="5" multiple
+                        <label for="{{ $phase }}-inspection-photos" class="mb-2 block text-sm font-bold text-slate-700">{{ $label }}</label>
+                        <input type="file" id="{{ $phase }}-inspection-photos" name="{{ $phase }}_photos[]" accept="image/jpeg,image/png,image/webp" data-max-photos="5" multiple
                                onchange="previewInspectionPhotos(this, 'preview-{{ $phase }}')"
                                class="w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-lime-100 file:px-3 file:py-2 file:font-bold file:text-lime-800">
+                        <input type="file" id="{{ $phase }}-inspection-camera" accept="image/*" capture="environment" hidden
+                               onchange="addInspectionCameraPhoto(this, '{{ $phase }}-inspection-photos')">
+                        <button type="button" onclick="document.getElementById('{{ $phase }}-inspection-camera').click()"
+                                class="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-lime-50"
+                                aria-label="Ambil {{ strtolower($label) }} dengan kamera">
+                            <i data-lucide="camera" class="h-4 w-4" aria-hidden="true"></i>
+                            Ambil Foto
+                        </button>
                         <div id="preview-{{ $phase }}" class="mt-3 grid grid-cols-3 gap-2">
                             @foreach($photos as $photo)
                                 <button type="button" onclick="openImageModal('{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo) }}', '{{ $label }}')" class="block w-full">
@@ -205,6 +213,25 @@
                 document.addEventListener('keydown', e => {
                     if (e.key === 'Escape') closeImageModal();
                 });
+
+                function addInspectionCameraPhoto(camera, inputId) {
+                    const photo = camera.files[0];
+                    if (!photo) return;
+                    camera.value = '';
+
+                    const input = document.getElementById(inputId);
+                    const maxPhotos = Number(input.dataset.maxPhotos);
+                    if (input.files.length >= maxPhotos) {
+                        alert('Maksimal ' + maxPhotos + ' foto baru di bagian ini.');
+                        return;
+                    }
+
+                    const selection = new DataTransfer();
+                    for (const file of input.files) selection.items.add(file);
+                    selection.items.add(photo);
+                    input.files = selection.files;
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                }
 
                 function previewInspectionPhotos(input, containerId) {
                     const container = document.getElementById(containerId);
