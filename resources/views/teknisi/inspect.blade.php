@@ -233,20 +233,45 @@
                     input.dispatchEvent(new Event('change', { bubbles: true }));
                 }
 
+                let inspectionPreviewVersion = 0;
+
                 function previewInspectionPhotos(input, containerId) {
                     const container = document.getElementById(containerId);
                     if (!container) return;
+                    const version = String(++inspectionPreviewVersion);
+                    container.dataset.previewVersion = version;
                     container.querySelectorAll('[data-preview-new="1"]').forEach(el => el.remove());
-                    Array.from(input.files || []).forEach(file => {
+                    Array.from(input.files || []).forEach((file, index) => {
                         if (!file.type.startsWith('image/')) return;
                         const reader = new FileReader();
                         reader.onload = e => {
-                            const wrap = document.createElement('button');
-                            wrap.type = 'button';
-                            wrap.setAttribute('data-preview-new', '1');
-                            wrap.className = 'relative block w-full';
-                            wrap.onclick = () => openImageModal(e.target.result, file.name);
-                            wrap.innerHTML = `<img src="${e.target.result}" class="h-20 w-full rounded-xl object-cover ring-2 ring-lime-400 transition hover:opacity-90">`;
+                            if (container.dataset.previewVersion !== version) return;
+                            const wrap = document.createElement('div');
+                            wrap.dataset.previewNew = '1';
+                            wrap.className = 'relative w-full';
+                            const preview = document.createElement('button');
+                            preview.type = 'button';
+                            preview.className = 'block w-full';
+                            preview.onclick = () => openImageModal(e.target.result, file.name);
+                            const image = document.createElement('img');
+                            image.src = e.target.result;
+                            image.alt = file.name;
+                            image.className = 'h-20 w-full rounded-xl object-cover ring-2 ring-lime-400 transition hover:opacity-90';
+                            preview.appendChild(image);
+                            const remove = document.createElement('button');
+                            remove.type = 'button';
+                            remove.setAttribute('aria-label', 'Hapus foto ' + file.name);
+                            remove.className = 'absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full bg-slate-900 text-white shadow';
+                            remove.textContent = '×';
+                            remove.onclick = () => {
+                                const selection = new DataTransfer();
+                                Array.from(input.files).forEach((selected, selectedIndex) => {
+                                    if (selectedIndex !== index) selection.items.add(selected);
+                                });
+                                input.files = selection.files;
+                                input.dispatchEvent(new Event('change', { bubbles: true }));
+                            };
+                            wrap.append(preview, remove);
                             container.appendChild(wrap);
                         };
                         reader.readAsDataURL(file);
