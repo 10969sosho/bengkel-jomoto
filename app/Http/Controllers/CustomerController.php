@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\PromoVoucher;
 use App\Models\ServiceOrder;
 use App\Models\ServicePricelist;
+use App\Models\Vehicle;
 use App\Services\WhatsAppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -96,7 +97,8 @@ class CustomerController extends Controller
             'offsite_address' => ['required_if:location_type,offsite', 'nullable', 'string', 'max:1000'],
             'location_notes' => ['nullable', 'string', 'max:255'],
             'promo_code' => ['nullable', 'string', 'max:32', 'alpha_dash:ascii'],
-            'requested_services' => ['required_without:promo_code', 'array', 'min:1'],
+            'free_service' => ['sometimes', 'accepted', 'prohibits:promo_code,requested_services'],
+            'requested_services' => ['required_without_all:promo_code,free_service', 'prohibits:promo_code', 'array', 'min:1'],
             'requested_services.*' => ['integer', 'distinct', Rule::exists('service_pricelists', 'id')->where('is_active', true)],
             'stnk_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
@@ -114,7 +116,14 @@ class CustomerController extends Controller
                 }
             }
 
-            $coupon = $voucher ? null : ServiceOrder::couponForOdometer($vehicle, $data['odometer']);
+            $vehicle = Vehicle::lockForUpdate()->findOrFail($vehicle->id);
+            $coupon = null;
+            if (! empty($data['free_service'])) {
+                $coupon = ServiceOrder::couponForOdometer($vehicle, $data['odometer']);
+                if (! $coupon) {
+                    throw ValidationException::withMessages(['odometer' => 'Servis gratis tidak tersedia untuk kilometer ini atau sudah diklaim.']);
+                }
+            }
             $offsite = $data['location_type'] === 'offsite';
             $vehicle->update(['last_odometer' => $data['odometer']]);
 

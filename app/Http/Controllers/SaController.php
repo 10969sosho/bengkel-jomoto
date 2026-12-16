@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class SaController extends Controller
@@ -85,7 +86,11 @@ class SaController extends Controller
         }
 
         $vehicle = Vehicle::findOrFail($data['vehicle_id']);
-        $coupon = $booking?->promo_voucher_id ? null : ServiceOrder::couponForOdometer($vehicle, $data['odometer'], $booking?->id);
+        $coupon = $booking && ! $booking->coupon_milestone
+                ? null : ServiceOrder::couponForOdometer($vehicle, $data['odometer'], $booking?->id);
+        if ($booking?->coupon_milestone && ($coupon['milestone'] ?? null) !== $booking->coupon_milestone) {
+            throw ValidationException::withMessages(['odometer' => 'Kilometer tidak sesuai dengan klaim servis gratis pada booking.']);
+        }
         $offsite = $data['location_type'] === 'offsite';
 
         $orderData = [
@@ -588,26 +593,28 @@ class SaController extends Controller
 
     public function storeCheckin(Request $request): RedirectResponse
     {
+        $manual = $request->boolean('walk_in') && ! $request->filled('booking_id');
         $data = $request->validate([
             'booking_id' => ['nullable', 'integer', Rule::exists('service_orders', 'id')],
-            'customer_id' => ['required', Rule::exists('users', 'id')->where('role', 'customer')],
-            'customer_name' => ['nullable', 'string', 'max:255'],
-            'customer_address' => ['nullable', 'string', 'max:1000'],
-            'customer_phone' => ['nullable', 'string', 'max:50'],
+            'customer_id' => [Rule::excludeIf($manual), 'required', Rule::exists('users', 'id')->where('role', 'customer')],
+            'customer_name' => [Rule::requiredIf($manual), 'nullable', 'string', 'max:255'],
+            'customer_address' => ['nullable', 'string', 'max:255'],
+            'customer_phone' => [Rule::requiredIf($manual), 'nullable', 'string', 'max:50'],
             'sa_name' => ['nullable', 'string', 'max:100'],
             'technician_id' => ['required', Rule::exists('users', 'id')->where('role', 'teknisi')],
             'manager_name' => ['nullable', 'string', 'max:100'],
-            'vehicle_id' => ['required', Rule::exists('vehicles', 'id')->where('user_id', $request->integer('customer_id'))],
-            'vehicle_brand' => ['nullable', 'string', 'max:100'],
-            'vehicle_model' => ['nullable', 'string', 'max:100'],
+            'vehicle_id' => [Rule::excludeIf($manual), 'required', Rule::exists('vehicles', 'id')->where('user_id', $request->integer('customer_id'))],
+            'vehicle_brand' => [Rule::requiredIf($manual), 'nullable', 'string', 'max:100'],
+            'vehicle_model' => [Rule::requiredIf($manual), 'nullable', 'string', 'max:100'],
             'vehicle_serial_number' => ['nullable', 'string', 'max:100'],
             'vehicle_chassis_number' => ['nullable', 'string', 'max:100'],
-            'vehicle_year' => ['nullable', 'integer', 'min:1950', 'max:'.(now()->year + 1)],
+            'vehicle_year' => [Rule::requiredIf($manual), 'nullable', 'integer', 'min:1950', 'max:'.(now()->year + 1)],
             'vehicle_transmission' => ['nullable', 'string', 'max:50'],
             'vehicle_engine_type' => ['nullable', 'string', 'max:100'],
             'vehicle_engine_cc' => ['nullable', 'string', 'max:20'],
             'visit_date' => ['nullable', 'date'],
-            'plate_number' => ['nullable', 'string', 'max:20'],
+            'fuel_type' => [Rule::requiredIf($manual), 'nullable', 'in:gasoline,electric'],
+            'plate_number' => [Rule::when($manual, Rule::unique('vehicles', 'plate_number')), Rule::requiredIf($manual), 'nullable', 'string', 'max:20'],
             'complaint_category' => ['nullable', 'string', 'max:100'],
             'location_type' => ['required', 'in:onsite,offsite'],
             'offsite_address' => ['required_if:location_type,offsite', 'nullable', 'string', 'max:1000'],
@@ -639,35 +646,60 @@ class SaController extends Controller
             return back()->withInput()->with('error', 'WO voucher hanya berlaku untuk servis di bengkel.');
         }
 
-        $customer = User::findOrFail($data['customer_id']);
-        $customerUpdate = array_filter([
-            'name' => $data['customer_name'] ?? null,
-            'address' => $data['customer_address'] ?? null,
-            'phone' => $data['customer_phone'] ?? null,
-        ]);
-        if (! empty($customerUpdate)) {
-            $customer->update($customerUpdate);
-        }
+        $order = DB::transaction(function () use ($data, $booking, $manual, $request): ServiceOrder {
+            if ($manual) {
+                $customer = User::create([
+                    'name' => $data['customer_name'],
+                    'phone' => $data['customer_phone'],
+                    'address' => $data['customer_address'] ?? null,
+                    'role' => 'customer',
+                    'email' => Str::uuid().'@walkin.invalid',
+                    'password' => Str::random(64),
+                ]);
+                $vehicle = $customer->vehicles()->create([
+                    'brand' => $data['vehicle_brand'],
+                    'model' => $data['vehicle_model'],
+                    'year' => $data['vehicle_year'],
+                    'plate_number' => $data['plate_number'],
+                    'fuel_type' => $data['fuel_type'],
+                    'last_odometer' => $data['odometer'],
+                ]);
+                $data['customer_id'] = $customer->id;
+                $data['vehicle_id'] = $vehicle->id;
+            }
 
-        $vehicle = Vehicle::findOrFail($data['vehicle_id']);
-        $vehicleUpdate = array_filter([
-            'last_odometer' => $data['odometer'],
-            'brand' => $data['vehicle_brand'] ?? null,
-            'model' => $data['vehicle_model'] ?? null,
-            'serial_number' => $data['vehicle_serial_number'] ?? null,
-            'chassis_number' => $data['vehicle_chassis_number'] ?? null,
-            'year' => $data['vehicle_year'] ?? null,
-            'transmission' => $data['vehicle_transmission'] ?? null,
-            'engine_type' => $data['vehicle_engine_type'] ?? null,
-            'engine_cc' => $data['vehicle_engine_cc'] ?? null,
-            'plate_number' => $data['plate_number'] ?? null,
-        ]);
-        if (! empty($vehicleUpdate)) {
-            $vehicle->update($vehicleUpdate);
-        }
+            $customer = User::findOrFail($data['customer_id']);
+            $customerUpdate = array_filter([
+                'name' => $data['customer_name'] ?? null,
+                'address' => $data['customer_address'] ?? null,
+                'phone' => $data['customer_phone'] ?? null,
+            ]);
+            if (! empty($customerUpdate)) {
+                $customer->update($customerUpdate);
+            }
 
-        $order = DB::transaction(function () use ($data, $booking, $vehicle, $request): ServiceOrder {
-            $coupon = $booking?->promo_voucher_id ? null : ServiceOrder::couponForOdometer($vehicle, $data['odometer'], $booking?->id);
+            $vehicle = Vehicle::findOrFail($data['vehicle_id']);
+            $vehicleUpdate = array_filter([
+                'last_odometer' => $data['odometer'],
+                'brand' => $data['vehicle_brand'] ?? null,
+                'model' => $data['vehicle_model'] ?? null,
+                'serial_number' => $data['vehicle_serial_number'] ?? null,
+                'chassis_number' => $data['vehicle_chassis_number'] ?? null,
+                'year' => $data['vehicle_year'] ?? null,
+                'transmission' => $data['vehicle_transmission'] ?? null,
+                'engine_type' => $data['vehicle_engine_type'] ?? null,
+                'engine_cc' => $data['vehicle_engine_cc'] ?? null,
+                'plate_number' => $data['plate_number'] ?? null,
+            ]);
+            if (! empty($vehicleUpdate)) {
+                $vehicle->update($vehicleUpdate);
+            }
+
+            $coupon = $booking && ! $booking->coupon_milestone
+                ? null : ServiceOrder::couponForOdometer($vehicle, $data['odometer'], $booking?->id);
+            if ($booking?->coupon_milestone && ($coupon['milestone'] ?? null) !== $booking->coupon_milestone) {
+                throw ValidationException::withMessages(['odometer' => 'Kilometer tidak sesuai dengan klaim servis gratis pada booking.']);
+            }
             $offsite = $data['location_type'] === 'offsite';
 
             $orderAttributes = [

@@ -1,0 +1,44 @@
+@extends('layouts.app')
+@section('title', 'Detail Customer')
+@section('page_title', 'Detail Customer')
+@section('content')
+<div class="mx-auto max-w-3xl space-y-4">
+    <a href="{{ route('admin.customers') }}">‹ List Customer Bengkel</a>
+    <section class="space-y-3 rounded-2xl border bg-white p-5">
+        <h2 class="text-xl font-bold">{{ $customer->name }}</h2>
+        <p>{{ str_ends_with($customer->email, '@walkin.invalid') ? 'Pelanggan tanpa akun' : $customer->email }}</p>
+        <form method="POST" action="{{ route('admin.customer.update', $customer) }}" class="grid gap-3 text-sm">
+            @csrf
+            @method('PATCH')
+            @foreach(['phone' => 'Telepon', 'whatsapp' => 'WhatsApp (jika berbeda)', 'address' => 'Alamat'] as $key => $label)
+                <label>{{ $label }}
+                    <input name="{{ $key }}" value="{{ old($key, $customer->$key) }}" @required($key === 'phone') class="mt-1 block w-full rounded-xl border p-3">
+                    @error($key)<span class="text-red-700">{{ $message }}</span>@enderror
+                </label>
+            @endforeach
+            <button class="rounded-xl bg-slate-900 p-3 font-bold text-white">Simpan kontak</button>
+        </form>
+        <h3 class="font-bold">Pengingat WhatsApp</h3>
+        <div class="grid gap-2 sm:grid-cols-2">
+            @forelse($links as $label => $url)
+                <a href="{{ $url }}" target="_blank" rel="noopener" class="rounded-xl bg-lime-200 p-3 text-center text-sm font-bold">{{ $label }}</a>
+            @empty
+                <p>Isi nomor telepon untuk mengirim pengingat.</p>
+            @endforelse
+        </div>
+    </section>
+    <h2 class="font-bold">Riwayat servis</h2>
+    @foreach($orders as $order)
+        <article class="rounded-2xl border bg-white p-4 text-sm">
+            <time>{{ $order->created_at->format('d/m/Y') }}</time>
+            <a href="{{ route('admin.workOrder', $order) }}" class="my-1 block font-bold underline">{{ $order->wo_number }} · {{ $order->vehicle?->plate_number }}</a>
+            <p>{{ $order->serviceTypeLabel() }} · {{ $order->statusLabel() }}</p>
+            <p>{{ $order->customer_complaint }}</p>
+            @if($order->invoice)
+                <a class="mt-2 block font-bold text-indigo-700" href="{{ route('admin.downloadInvoice', $order) }}">Unduh invoice · Rp {{ number_format($order->invoice->grand_total) }}</a>
+            @endif
+        </article>
+    @endforeach
+    {{ $orders->links() }}
+</div>
+@endsection

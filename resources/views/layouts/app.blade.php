@@ -104,6 +104,7 @@
                 ['text' => 'Dashboard', 'route' => 'admin.index', 'icon' => 'layout-dashboard'],
             ]],
             ['label' => 'MASTER & KATALOG', 'items' => [
+                ['text' => 'List Customer Bengkel', 'route' => 'admin.customers', 'icon' => 'contact'],
                 ['text' => 'Kelola User & Role', 'route' => 'admin.users', 'icon' => 'user-cog'],
                 ['text' => 'Voucher Promo', 'route' => 'admin.promo.index', 'icon' => 'ticket'],
                 ['text' => 'Pricelist Jasa', 'route' => 'admin.pricelist', 'icon' => 'tags'],

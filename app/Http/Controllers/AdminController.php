@@ -8,12 +8,98 @@ use App\Models\ServicePricelist;
 use App\Models\SubMaterialCatalog;
 use App\Models\User;
 use App\Models\WorkLog;
+use Composer\Autoload\ClassLoader;
+use Dompdf\Dompdf;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class AdminController extends Controller
 {
+    public function customers(Request $request): View
+    {
+        $search = trim($request->string('q')->toString());
+        $customers = User::where('role', 'customer')->whereHas('customerOrders')
+            ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $filter) => $filter
+                ->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")))
+            ->withCount('customerOrders')->withMax('customerOrders', 'created_at')
+            ->orderByDesc('customer_orders_max_created_at')->paginate(20)->withQueryString();
+
+        return view('admin.customers', compact('customers', 'search'));
+    }
+
+    public function customer(User $customer): View
+    {
+        abort_unless($customer->role === 'customer' && $customer->customerOrders()->exists(), 404);
+        $orders = $customer->customerOrders()->with(['vehicle', 'invoice'])->latest('id')->paginate(15);
+        $number = preg_replace('/^0/', '62', $customer->whatsappNumber());
+        $links = [];
+        if ($number) {
+            foreach ([
+                'Klaim servis gratis' => 'Silakan cek kilometer kendaraan Anda untuk klaim servis gratis berkala. Hubungi kami untuk mengecek kelayakan dan jadwal.',
+                'Jadwal servis berikutnya' => 'Kami ingin mengingatkan jadwal servis berkala berikutnya. Kapan Anda ingin datang ke bengkel?',
+            ] as $label => $message) {
+                $links[$label] = 'https://wa.me/'.$number.'?text='.rawurlencode("Halo {$customer->name}, kami dari Bengkel Jomoto. ".$message);
+            }
+        }
+
+        return view('admin.customer', compact('customer', 'orders', 'links'));
+    }
+
+    public function updateContact(Request $request, User $customer): RedirectResponse
+    {
+        abort_unless($customer->role === 'customer' && $customer->customerOrders()->exists(), 404);
+        $data = $request->validate([
+            'phone' => ['required', 'regex:/^\+?[0-9][0-9 ()-]{6,30}$/'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'whatsapp' => ['nullable', 'regex:/^\+?[0-9][0-9 ()-]{6,30}$/'],
+        ]);
+        $customer->update($data);
+
+        return back()->with('success', 'Kontak bengkel diperbarui.');
+    }
+
+    public function workOrder(ServiceOrder $serviceOrder): View
+    {
+        $order = $serviceOrder->load(['customer', 'vehicle', 'sa', 'technician', 'inspection', 'items', 'serviceAdditions', 'invoice', 'workLogs']);
+
+        return view('admin.work-order', compact('order'));
+    }
+
+    public function downloadInvoice(ServiceOrder $serviceOrder): Response
+    {
+        $invoice = $serviceOrder->invoice()->firstOrFail();
+        $serviceOrder->load(['customer', 'vehicle', 'items', 'sa', 'technician']);
+        $invoice->setRelation('serviceOrder', $serviceOrder);
+        $html = view('invoices.print', ['invoice' => $invoice, 'pdf' => true])->render();
+        $autoload = base_path('../jomotocenter.com/vendor/composer/autoload_psr4.php');
+        if (! class_exists(Dompdf::class) && is_file($autoload)) {
+            $loader = new ClassLoader;
+            $namespaces = require $autoload;
+            foreach (['Dompdf\\', 'FontLib\\', 'Svg\\', 'Masterminds\\', 'Sabberworm\\CSS\\'] as $prefix) {
+                if (isset($namespaces[$prefix])) {
+                    $loader->addPsr4($prefix, $namespaces[$prefix]);
+                }
+            }
+            $loader->addClassMap(['Dompdf\\Cpdf' => dirname($autoload, 2).'/dompdf/dompdf/lib/Cpdf.php']);
+            $loader->register();
+        }
+        if (! class_exists(Dompdf::class)) {
+            return response($html, 200, ['Content-Disposition' => 'attachment; filename="invoice-'.$invoice->id.'.html"']);
+        }
+        $pdf = new Dompdf;
+        $pdf->loadHtml($html, 'UTF-8');
+        $pdf->render();
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="invoice-'.$invoice->id.'.pdf"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function index(): View
     {
         $paidRevenue = Invoice::where('payment_status', 'paid')->sum('grand_total');
@@ -31,8 +117,7 @@ class AdminController extends Controller
 
         $recentOrders = ServiceOrder::with(['customer', 'vehicle', 'technician', 'invoice'])
             ->orderByDesc('id')
-            ->take(8)
-            ->get();
+            ->paginate(12);
 
         $pricelists = ServicePricelist::orderBy('category')->orderBy('service_name')->get();
         $subMaterials = SubMaterialCatalog::orderBy('name')->get();
@@ -228,7 +313,7 @@ class AdminController extends Controller
         return redirect()->route('admin.subMaterials')->with('success', "Sub-material {$name} berhasil dihapus.");
     }
 
-    public function users(Request $request): View|\Illuminate\Http\RedirectResponse
+    public function users(Request $request): View|RedirectResponse
     {
         if (config('auth.global_accounts') && config('auth.global_accounts_url')) {
             return redirect()->away(config('auth.global_accounts_url'));

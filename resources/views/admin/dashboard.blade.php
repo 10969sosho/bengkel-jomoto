@@ -50,16 +50,16 @@
     <div class="grid gap-6 lg:grid-cols-3">
         {{-- Left 2 Columns: Recent Orders & Quick Management --}}
         <div class="space-y-6 lg:col-span-2">
-            {{-- Work Order Terbaru --}}
+            {{-- Daftar Work Order --}}
             <div class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
                 <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
                     <h2 class="flex items-center gap-2 font-bold text-slate-900">
                         <span class="grid h-7 w-7 place-items-center rounded-lg bg-lime-300 text-black">
                             <i data-lucide="list-ordered" class="h-4 w-4"></i>
                         </span>
-                        Work Order Terbaru
+                        Daftar Work Order
                     </h2>
-                    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">{{ $recentOrders->count() }} Terkini</span>
+                    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">{{ $recentOrders->total() }} WO</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="record-list w-full text-sm">
@@ -75,7 +75,7 @@
                         <tbody class="divide-y divide-slate-100">
                             @forelse($recentOrders as $order)
                                 <tr class="transition hover:bg-slate-50/70">
-                                    <td class="px-5 py-3.5 font-mono text-sm font-bold text-slate-900">{{ $order->wo_number }}</td>
+                                    <td class="px-5 py-3.5 font-mono text-sm font-bold text-slate-900"><a class="underline" href="{{ route('admin.workOrder', $order) }}">{{ $order->wo_number }}</a></td>
                                     <td class="px-5 py-3.5">
                                         <div class="font-semibold text-slate-800">{{ $order->customer?->name }}</div>
                                         <div class="text-xs text-slate-400">{{ $order->vehicle?->plate_number }} · {{ $order->vehicle?->fullName() }}</div>
@@ -90,6 +90,7 @@
                                             <a href="{{ route('invoices.print', $order->invoice) }}" target="_blank" class="text-purple-600 hover:underline">
                                                 Rp {{ number_format($order->invoice->grand_total) }}
                                             </a>
+                                            <a class="block py-1 font-bold text-indigo-700" href="{{ route('admin.downloadInvoice', $order) }}">Unduh invoice</a>
                                             <div class="text-[11px] {{ $order->invoice->isPaid() ? 'text-emerald-600' : 'text-red-500' }}">
                                                 {{ $order->invoice->isPaid() ? 'Lunas' : 'Belum Bayar' }}
                                             </div>
@@ -106,6 +107,7 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="p-4">{{ $recentOrders->links() }}</div>
             </div>
 
             {{-- 2 Cards: Pricelist & Sub-Material --}}

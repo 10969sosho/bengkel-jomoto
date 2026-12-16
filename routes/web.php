@@ -81,6 +81,11 @@ Route::middleware('role:customer')->prefix('customer')->name('customer.')->group
 });
 
 Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/wo/{serviceOrder}', [AdminController::class, 'workOrder'])->name('workOrder');
+    Route::get('/wo/{serviceOrder}/invoice', [AdminController::class, 'downloadInvoice'])->name('downloadInvoice');
+    Route::get('/customers', [AdminController::class, 'customers'])->name('customers');
+    Route::get('/customers/{customer}', [AdminController::class, 'customer'])->name('customer');
+    Route::patch('/customers/{customer}', [AdminController::class, 'updateContact'])->name('customer.update');
     Route::get('/', [AdminController::class, 'index'])->name('index');
     Route::get('/promo', [PromoVoucherController::class, 'index'])->name('promo.index');
     Route::post('/promo', [PromoVoucherController::class, 'store'])->name('promo.store');

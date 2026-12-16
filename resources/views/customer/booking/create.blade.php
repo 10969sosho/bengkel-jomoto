@@ -46,7 +46,10 @@
                            class="w-full rounded-2xl border-slate-200 bg-slate-50 px-3.5 py-3 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
                 </div>
 
-                <div id="booking-coupon" class="hidden rounded-2xl border border-lime-200 bg-lime-50 p-3 text-sm font-bold text-lime-800 sm:col-span-2"></div>
+                <div id="booking-coupon" class="hidden rounded-2xl border border-lime-200 bg-lime-50 p-3 text-sm font-bold text-lime-800 sm:col-span-2">
+                    <label class="flex items-center gap-2"><input type="checkbox" name="free_service" value="1" @checked(old('free_service'))> Servis gratis</label>
+                    <p class="mt-1 text-xs"></p>
+                </div>
 
             </section>
 
@@ -128,7 +131,7 @@
                     <input id="promo-code" name="promo_code" maxlength="32" value="{{ old('promo_code') }}" autocomplete="off" autocapitalize="characters"
                            placeholder="Masukkan kode voucher" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-base uppercase">
                 </label>
-                <p class="text-xs text-slate-600">Voucher mencakup pengecekan dan satu oli standar gratis untuk booking di bengkel. Dengan voucher, pilihan katalog bersifat opsional.</p>
+                <p class="text-xs text-slate-600">Voucher mencakup pengecekan dan satu oli standar gratis untuk booking di bengkel. Voucher dipakai sebagai layanan tersendiri.</p>
                 @error('promo_code')
                     <p class="text-sm text-rose-700">{{ $message }}</p>
                 @enderror
@@ -209,15 +212,27 @@
     const bookingAddress = document.getElementById('booking-address');
     const bookingCoupon = document.getElementById('booking-coupon');
 
+    const freeService = bookingCoupon.querySelector('input');
+    const promoCode = document.getElementById('promo-code');
+    const syncServiceMode = () => {
+        promoCode.disabled = freeService.checked;
+        document.querySelectorAll('[name="requested_services[]"]').forEach(choice => {
+            choice.disabled = freeService.checked || Boolean(promoCode.value.trim());
+        });
+    };
+    freeService.addEventListener('change', syncServiceMode);
+    promoCode.addEventListener('input', syncServiceMode);
     const updateCoupon = () => {
         const km = Number(bookingOdometer.value);
         const atpm = [1000, 4000, 7000].find(value => km >= value && km <= value + 500);
         const jomoto = km >= 10000 ? Math.floor(km / 10000) * 10000 : null;
-        const candidate = atpm || (jomoto && km <= jomoto + 500 ? jomoto : null);
+        const candidate = bookingVehicle.value && (atpm || (jomoto && km <= jomoto + 500 ? jomoto : null));
         const claimed = (bookingVehicle.selectedOptions[0]?.dataset.claimed || '').split(',').map(Number);
         const milestone = candidate && !claimed.includes(candidate) ? candidate : null;
         bookingCoupon.classList.toggle('hidden', !milestone);
-        bookingCoupon.textContent = milestone ? (atpm
+        if (!milestone) freeService.checked = false;
+        syncServiceMode();
+        bookingCoupon.querySelector('p').textContent = milestone ? (atpm
             ? `Klaim Gratis ATPM ${milestone.toLocaleString('id-ID')} KM · oli, sparepart dasar & jasa gratis`
             : `Klaim Gratis Jomoto ${milestone.toLocaleString('id-ID')} KM · jasa gratis, sparepart bayar`) : '';
     };
@@ -255,7 +270,9 @@
     let catalogPage = 0;
 
     const availableSteps = () => bookingSteps.filter((step) =>
-        !step.hasAttribute('data-booking-home-step') || bookingLocation.value === 'offsite'
+        (!step.hasAttribute('data-booking-home-step') || bookingLocation.value === 'offsite') &&
+        !(freeService.checked && step.contains(promoCode)) &&
+        !((freeService.checked || promoCode.value.trim()) && step.hasAttribute('data-booking-services'))
     );
 
     function showBookingStep(step, focusHeading = true) {

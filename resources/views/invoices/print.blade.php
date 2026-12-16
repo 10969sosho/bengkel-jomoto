@@ -33,14 +33,26 @@
 </head>
 <body class="min-h-screen bg-slate-100 p-3 sm:p-8">
 
-@include('partials.print-toolbar')
+@if($pdf ?? false)
+    <style>
+        body { font: 11px DejaVu Sans, sans-serif; color: #172033; }
+        .receipt-logo { width: 360px; }
+        .receipt-header, .receipt-payment, .receipt-items li { border-bottom: 1px solid #ddd; padding: 6px 0; }
+        .receipt-items li, .receipt-payment, .receipt-totals { page-break-inside: avoid; }
+        .receipt-item-price, dd { text-align: right; font-weight: bold; }
+        dd { margin-top: -15px; }
+        .receipt-totals { margin-left: 42%; }
+    </style>
+@else
+    @include('partials.print-toolbar')
+@endif
 
 <div class="print-card mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8">
 
     {{-- Header --}}
     <div class="receipt-header flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-900 pb-4">
         <div>
-            <img src="{{ asset('images/kop-jomoto.jpg') }}" alt="CV. JOWIMAR MANDIRI MAKMUR" class="receipt-logo h-auto max-h-16 max-w-full object-contain">
+            <img src="{{ ($pdf ?? false) && is_file(public_path('images/kop-jomoto.jpg')) ? 'data:image/jpeg;base64,'.base64_encode(file_get_contents(public_path('images/kop-jomoto.jpg'))) : asset('images/kop-jomoto.jpg') }}" alt="CV. JOWIMAR MANDIRI MAKMUR" class="receipt-logo h-auto max-h-16 max-w-full object-contain">
         </div>
         <div class="receipt-header-details text-left sm:text-right">
             <h1 class="text-xs font-bold uppercase tracking-widest text-slate-500">Kwitansi Servis</h1>

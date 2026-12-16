@@ -133,6 +133,42 @@ class CustomerBookingTest extends TestCase
         $this->assertSame(3300, (int) $order->fresh()->estimate_tax);
     }
 
+    public function test_free_service_is_exclusive_and_requires_an_available_milestone(): void
+    {
+        Storage::fake('public');
+        $customer = $this->user('Customer Gratis', 'customer');
+        $vehicle = $this->vehicle($customer);
+        $service = $this->pricelist('Reguler', 50000);
+        $data = [
+            'vehicle_id' => $vehicle->id, 'odometer' => 1000, 'free_service' => '1',
+            'location_type' => 'onsite', 'customer_complaint' => 'Servis berkala',
+            'stnk_photo' => UploadedFile::fake()->image('stnk.jpg'),
+        ];
+        $this->actingAs($customer)->post(route('customer.orders.store'), $data + ['requested_services' => [$service->id]])
+            ->assertSessionHasErrors('free_service');
+        $this->post(route('customer.orders.store'), $data)->assertRedirectToRoute('customer.index');
+        $this->assertSame([], ServiceOrder::sole()->requested_services);
+        $this->assertSame('free_atpm', ServiceOrder::sole()->service_type);
+        $this->post(route('customer.orders.store'), $data)->assertSessionHasErrors('odometer');
+    }
+
+    public function test_walk_in_order_is_visible_to_admin_without_customer_registration(): void
+    {
+        $sa = $this->user('SA Manual', 'sa');
+        $technician = $this->user('Mekanik Manual', 'teknisi');
+        $this->actingAs($sa)->post(route('sa.checkin.store'), [
+            'walk_in' => 1, 'customer_name' => 'Pelanggan Baru', 'customer_phone' => '08123456789',
+            'technician_id' => $technician->id, 'vehicle_brand' => 'Honda', 'vehicle_model' => 'Beat',
+            'plate_number' => 'L 1234 AA', 'vehicle_year' => 2022, 'fuel_type' => 'gasoline',
+            'location_type' => 'onsite', 'odometer' => 2300, 'fuel_level' => 'F', 'customer_complaint' => 'Cek rem',
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $order = ServiceOrder::sole();
+        $this->assertSame($order->customer_id, $order->vehicle->user_id);
+        $this->actingAs($this->user('Admin Manual', 'admin'))->get(route('admin.customers'))->assertOk()->assertSee('Pelanggan Baru');
+        $this->get(route('admin.customer', $order->customer))->assertOk()->assertSee('628123456789');
+        $this->get(route('admin.workOrder', $order))->assertOk()->assertSee('Cek rem');
+    }
+
     private function user(string $name, string $role): User
     {
         return User::create([

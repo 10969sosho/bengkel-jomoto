@@ -52,6 +52,18 @@
         </div>
 
         <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @unless($booking)
+                <label class="col-span-full flex items-center gap-3 rounded-xl bg-lime-50 p-3 text-sm font-bold">
+                    <input type="checkbox" id="walk-in" name="walk_in" value="1" @checked(old('walk_in'))>
+                    WO manual untuk pelanggan baru tanpa akun
+                </label>
+                <label id="walk-fuel" hidden>Jenis kendaraan
+                    <select name="fuel_type" class="w-full rounded-xl border p-2">
+                        <option value="gasoline">Bensin</option>
+                        <option value="electric" @selected(old('fuel_type') === 'electric')>Listrik</option>
+                    </select>
+                </label>
+            @endunless
             {{-- Pilih Customer --}}
             <div>
                 <label class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Pilih Akun Pelanggan <span class="text-red-500">*</span></label>
@@ -635,6 +647,24 @@
     const vehicleSelect = document.getElementById('vehicle_select');
     const locationTypeSelect = document.getElementById('location_type');
     const offsiteBox = document.getElementById('offsite_box');
+    const walkIn = document.getElementById('walk-in');
+    if (walkIn) {
+        const updateWalkIn = () => {
+            for (const select of [customerSelect, vehicleSelect]) {
+                select.disabled = walkIn.checked;
+                select.parentElement.hidden = walkIn.checked;
+            }
+            document.getElementById('walk-fuel').hidden = !walkIn.checked;
+        };
+        walkIn.addEventListener('change', () => {
+            updateWalkIn();
+            customerSelect.value = vehicleSelect.value = '';
+            for (const field of document.querySelectorAll('[name^="customer_"], [name^="vehicle_"], #plate_number')) {
+                if (field.tagName === 'INPUT' && field.type === 'text') field.value = '';
+            }
+        });
+        updateWalkIn();
+    }
     showStep(0);
 
     locationTypeSelect?.addEventListener('change', (e) => {
