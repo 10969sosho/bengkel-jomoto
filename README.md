@@ -1,8 +1,15 @@
-# Program Bengkel & Service Management System — Jomoto
+# Jomoto · Motorcycle workshop management
 
-Aplikasi web modern berbasis Laravel 11 untuk manajemen operasional bengkel terpadu, mendukung kendaraan konvensional dan listrik (EV), multi-kendaraan per pelanggan, pencatatan waktu kerja teknisi, sistem estimasi biaya, penagihan QRIS, serta integrasi e-commerce & ERP.
+A service adviser checks in a motorcycle. A technician records the inspection. The customer approves an estimate before work starts. Jomoto keeps these steps together for each vehicle, even when one customer owns several.
 
-## 🚀 Fitur Utama
+## What can still change before invoicing?
+
+The [workshop workflow](tests/Feature/NewWorkshopWorkflowTest.php) follows a booking through inspection, approval, and the work order. The [final adjustment scenario](tests/Feature/EstimateFinalAdjustmentTest.php) covers a later decision — the adviser can revise the estimate during the final check before the invoice is issued.
+
+The Laravel 13 application also handles [inspection uploads](tests/Feature/InspectionUploadTest.php), [free service claims](tests/Feature/FreeServiceClaimTest.php), and [customer synchronization](app/Services/JomotoCustomerSyncService.php).
+
+## Fitur utama
+
 
 - **Role Management**: Dashboard terpisah untuk Admin, Service Adviser (SA), Teknisi, dan Customer.
 - **Workflow Servis Terstruktur**:
@@ -21,14 +28,7 @@ Aplikasi web modern berbasis Laravel 11 untuk manajemen operasional bengkel terp
 - **Reminder Servis**: Tombol instan kirim pengingat lewat WhatsApp Web.
 - **Integrasi**: API-Ready untuk ERP & sinkronisasi stok sparepart dari e-commerce Jomoto.
 
-## 📋 Dokumentasi Teknis
+## Dokumentasi Teknis
 
 Silakan baca file detail arsitektur dan rancangan database di:
-👉 [`PROJECT_BENGKEL_DETAIL.md`](./PROJECT_BENGKEL_DETAIL.md)
-
-## 🌐 Deployment
-
-- **Production Domain**: [bengkel.jomotocenter.com](https://bengkel.jomotocenter.com)
-- **Server**: Alurelab Hosting (`emerald.hidden-server.net:31988`)
-- **Checkout aplikasi**: `/home/alurelab/bengkel.jomotocenter.com_app`
-- **Web Root**: `/home/alurelab/bengkel.jomotocenter.com/public`
+[`PROJECT_BENGKEL_DETAIL.md`](./PROJECT_BENGKEL_DETAIL.md)
