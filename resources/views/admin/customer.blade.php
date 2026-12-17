@@ -27,6 +27,27 @@
             @endforelse
         </div>
     </section>
+    <h2 class="font-bold">Hak dan riwayat servis gratis</h2>
+    @foreach($vehicles as $vehicle)
+        <section class="rounded-2xl border bg-white p-4 text-sm">
+            <h3 class="font-bold">{{ $vehicle->fullName() }} · {{ $vehicle->plate_number }}</h3>
+            @foreach([1, 2, 3] as $number)
+                @php($claim = $vehicle->freeServiceClaims->firstWhere('claim_number', $number))
+                @php($legacy = $vehicle->serviceOrders->where('service_type', 'free_atpm')->where('status', '!=', 'cancelled')->firstWhere('coupon_milestone', [1 => 1000, 2 => 4000, 3 => 7000][$number]))
+                <div class="mt-2 border-t pt-2">
+                    <b>Servis Gratis {{ $number }}</b> · {{ ($claim || $legacy) ? (($claim?->serviceOrder?->actual_completion || $legacy?->actual_completion) ? 'Sudah digunakan' : 'Sedang diproses') : 'Belum digunakan' }}
+                    @if($legacy && ! $claim)
+                        <p>Riwayat klaim lama · {{ ($legacy->actual_completion ?? $legacy->created_at)->format('d/m/Y') }} · {{ number_format($legacy->odometer) }} km · <a class="underline" href="{{ route('admin.workOrder', $legacy) }}">Lihat WO</a></p>
+                    @endif
+                    @if($claim)
+                        <p>{{ $claim->motorType?->name }} · {{ ($claim->serviceOrder?->actual_completion ?? $claim->created_at)->format('d/m/Y') }} · {{ number_format($claim->odometer) }} km</p>
+                        <p>Harga acuan jasa Rp {{ number_format($claim->service_price) }} · oli Rp {{ number_format($claim->oil_price) }}</p>
+                        <p>Biaya klaim Rp {{ number_format($claim->oil_selected && $number !== 1 ? $claim->oil_price : 0) }} · <a class="underline" href="{{ route('admin.workOrder', $claim->service_order_id) }}">Lihat WO</a></p>
+                    @endif
+                </div>
+            @endforeach
+        </section>
+    @endforeach
     <h2 class="font-bold">Riwayat servis</h2>
     @foreach($orders as $order)
         <article class="rounded-2xl border bg-white p-4 text-sm">

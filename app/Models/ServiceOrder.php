@@ -353,6 +353,11 @@ class ServiceOrder extends Model
         return null;
     }
 
+    public function freeServiceClaim(): HasOne
+    {
+        return $this->hasOne(FreeServiceClaim::class);
+    }
+
     public function isWorkLogRunning(WorkLog $log): bool
     {
         return $this->status === 'working' && $log->isOpen();

@@ -267,6 +267,14 @@
                     </div>
                 @endif
 
+                @if($serviceOrder->freeServiceClaim)
+                    <div class="mb-4 rounded-xl bg-lime-50 p-3 text-sm">
+                        <strong>Klaim Servis Gratis {{ $serviceOrder->freeServiceClaim->claim_number }}</strong>
+                        @foreach($serviceOrder->items->where('category', 'Klaim Servis Gratis') as $claimItem)
+                            <p>{{ $claimItem->item_name }} · Harga acuan Rp {{ number_format($claimItem->unit_price) }} · {{ $claimItem->is_free ? 'Gratis' : 'Rp '.number_format($claimItem->subtotal) }}</p>
+                        @endforeach
+                    </div>
+                @endif
                 @if($serviceOrder->promoVoucher)
                     <div class="my-3 rounded-xl bg-lime-50 p-3 text-sm text-lime-900">
                         <strong>Voucher {{ $serviceOrder->promoVoucher->code }}</strong>
@@ -722,7 +730,7 @@
     $subMaterialsData = $subMaterials->map(function ($s) {
         return ['name' => $s->name, 'price' => (int) $s->default_price];
     });
-    $existingItemsData = $serviceOrder->items->where('category', '!=', \App\Models\PromoVoucher::ITEM_CATEGORY)->map(function ($i) {
+    $existingItemsData = $serviceOrder->items->whereNotIn('category', [\App\Models\PromoVoucher::ITEM_CATEGORY, 'Klaim Servis Gratis'])->map(function ($i) {
         return [
             'item_type' => $i->item_type,
             'category' => $i->category,
@@ -738,6 +746,7 @@
 ?>
     const pricelist = <?php echo json_encode($pricelistData); ?>;
     const subMaterials = <?php echo json_encode($subMaterialsData); ?>;
+    const claimTotal = @js((int) $serviceOrder->items->where('category', 'Klaim Servis Gratis')->where('is_free', false)->sum('subtotal'));
     const existingItems = <?php echo json_encode($existingItemsData->isNotEmpty() ? $existingItemsData : $suggestedItems); ?>;
     const visitFee = {{ (int) $serviceOrder->visit_fee }};
 
@@ -1004,7 +1013,7 @@
     }
 
     function recalc() {
-        let totalBiaya = visitFee;
+        let totalBiaya = visitFee + claimTotal;
         let totalItemDiscount = 0;
 
         [...body.children].forEach((tr, i) => {
@@ -1058,7 +1067,7 @@
     existingItems.forEach(item => addRow(item.item_type, item));
 
     document.getElementById('estimate-form').addEventListener('submit', e => {
-        if (!body.children.length && !@js((bool) $serviceOrder->promo_voucher_id)) {
+        if (!body.children.length && !@js((bool) $serviceOrder->promo_voucher_id || $serviceOrder->freeServiceClaim()->exists())) {
             e.preventDefault();
             alert('Tambahkan minimal 1 item estimasi.');
         }

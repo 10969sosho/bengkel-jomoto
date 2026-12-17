@@ -105,6 +105,7 @@
             ]],
             ['label' => 'MASTER & KATALOG', 'items' => [
                 ['text' => 'List Customer Bengkel', 'route' => 'admin.customers', 'icon' => 'contact'],
+                ['text' => 'Master Tipe Motor', 'route' => 'admin.motorTypes', 'icon' => 'bike'],
                 ['text' => 'Kelola User & Role', 'route' => 'admin.users', 'icon' => 'user-cog'],
                 ['text' => 'Voucher Promo', 'route' => 'admin.promo.index', 'icon' => 'ticket'],
                 ['text' => 'Pricelist Jasa', 'route' => 'admin.pricelist', 'icon' => 'tags'],

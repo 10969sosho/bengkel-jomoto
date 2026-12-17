@@ -46,9 +46,17 @@
                            class="w-full rounded-2xl border-slate-200 bg-slate-50 px-3.5 py-3 text-sm outline-none focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
                 </div>
 
-                <div id="booking-coupon" class="hidden rounded-2xl border border-lime-200 bg-lime-50 p-3 text-sm font-bold text-lime-800 sm:col-span-2">
-                    <label class="flex items-center gap-2"><input type="checkbox" name="free_service" value="1" @checked(old('free_service'))> Servis gratis</label>
-                    <p class="mt-1 text-xs"></p>
+                <div id="booking-coupon" class="rounded-2xl border border-slate-200 p-3 text-sm sm:col-span-2">
+                    <h3 class="font-bold">Pilihan Jenis Servis</h3>
+                    <label class="mt-2 flex items-center gap-2"><input type="radio" name="service_choice" value="regular" @checked(!old('free_service'))> Servis Reguler</label>
+                    <label id="free-choice" class="mt-2 flex items-center gap-2"><input type="radio" name="service_choice" value="free" @checked(old('free_service'))> Klaim Servis Gratis</label>
+                    <input type="hidden" name="free_service" id="free-service" value="1" disabled>
+                    <label id="claim-selector" class="mt-3 block" hidden>Jenis klaim
+                        <select name="claim_number" id="claim-number" disabled class="mt-1 w-full rounded-xl border p-2"></select>
+                    </label>
+                    <label id="oil-selector" class="mt-2 flex items-center gap-2" hidden><input type="checkbox" name="claim_oil" value="1" @checked(old('claim_oil')) disabled> Beli oli <span id="oil-price"></span></label>
+                    <p id="claim-note" class="mt-2 text-xs text-slate-600">Masukkan nomor rangka yang sama dengan data pembelian Jomoto Center pada data kendaraan.</p>
+                    @error('claim_number')<p class="text-red-700">{{ $message }}</p>@enderror
                 </div>
 
             </section>
@@ -212,31 +220,56 @@
     const bookingAddress = document.getElementById('booking-address');
     const bookingCoupon = document.getElementById('booking-coupon');
 
-    const freeService = bookingCoupon.querySelector('input');
+    const purchases = @js($purchases);
+    const freeChoice = bookingCoupon.querySelector('[value="free"]');
+    const regularChoice = bookingCoupon.querySelector('[value="regular"]');
+    const freeService = document.getElementById('free-service');
+    const claimNumber = document.getElementById('claim-number');
+    const claimSelector = document.getElementById('claim-selector');
+    const oilSelector = document.getElementById('oil-selector');
+    const oilInput = oilSelector.querySelector('input');
     const promoCode = document.getElementById('promo-code');
     const syncServiceMode = () => {
-        promoCode.disabled = freeService.checked;
+        freeService.disabled = !freeChoice.checked;
+        claimNumber.disabled = !freeChoice.checked;
+        promoCode.disabled = freeChoice.checked;
+        claimSelector.hidden = !freeChoice.checked;
+        oilSelector.hidden = !freeChoice.checked || claimNumber.value === '1';
+        oilInput.disabled = oilSelector.hidden;
         document.querySelectorAll('[name="requested_services[]"]').forEach(choice => {
-            choice.disabled = freeService.checked || Boolean(promoCode.value.trim());
+            choice.disabled = freeChoice.checked || Boolean(promoCode.value.trim());
         });
     };
-    freeService.addEventListener('change', syncServiceMode);
+    freeChoice.addEventListener('change', syncServiceMode);
+    regularChoice.addEventListener('change', syncServiceMode);
+    claimNumber.addEventListener('change', syncServiceMode);
     promoCode.addEventListener('input', syncServiceMode);
     const updateCoupon = () => {
+        const purchase = purchases[bookingVehicle.value];
         const km = Number(bookingOdometer.value);
-        const atpm = [1000, 4000, 7000].find(value => km >= value && km <= value + 500);
-        const jomoto = km >= 10000 ? Math.floor(km / 10000) * 10000 : null;
-        const candidate = bookingVehicle.value && (atpm || (jomoto && km <= jomoto + 500 ? jomoto : null));
-        const claimed = (bookingVehicle.selectedOptions[0]?.dataset.claimed || '').split(',').map(Number);
-        const milestone = candidate && !claimed.includes(candidate) ? candidate : null;
-        bookingCoupon.classList.toggle('hidden', !milestone);
-        if (!milestone) freeService.checked = false;
+        const current = new Date();
+        const selected = claimNumber.value;
+        const old = @js(old('claim_number'));
+        const options = purchase ? [[1,1,1000],[2,3,3000],[3,6,6000]].filter(([number, months, distance]) => {
+            const [year, month, day] = purchase.date.split('-').map(Number);
+            const endDay = new Date(year, month - 1 + months + 1, 0).getDate();
+            const due = new Date(year, month - 1 + months, Math.min(day, endDay));
+            return !purchase.used.includes(number) && (km >= distance || current >= due);
+        }) : [];
+        claimNumber.innerHTML = '';
+        options.forEach(([number, months, distance]) => {
+            const option = new Option(`Servis Gratis ${number} · ${months} bulan / ${distance.toLocaleString('id-ID')} km`, number);
+            claimNumber.add(option);
+        });
+        if ([...claimNumber.options].some(option => option.value === (selected || String(old)))) claimNumber.value = selected || String(old);
+        freeChoice.disabled = options.length === 0;
+        if (freeChoice.disabled) regularChoice.checked = true;
+        document.getElementById('claim-note').textContent = purchase
+            ? (options.length ? `Motor ${purchase.name}. Jasa gratis, oli gratis pada servis pertama.` : 'Belum ada klaim yang tersedia atau semua klaim telah digunakan.')
+            : 'Motor belum terhubung dengan pembelian. Pastikan nomor rangka sesuai data Jomoto Center.';
+        document.getElementById('oil-price').textContent = purchase ? `Rp ${Number(purchase.oil_price).toLocaleString('id-ID')}` : '';
         syncServiceMode();
-        bookingCoupon.querySelector('p').textContent = milestone ? (atpm
-            ? `Klaim Gratis ATPM ${milestone.toLocaleString('id-ID')} KM · oli, sparepart dasar & jasa gratis`
-            : `Klaim Gratis Jomoto ${milestone.toLocaleString('id-ID')} KM · jasa gratis, sparepart bayar`) : '';
     };
-
     bookingVehicle.addEventListener('change', () => {
         bookingOdometer.value = bookingVehicle.selectedOptions[0]?.dataset.odometer || '';
         updateCoupon();
@@ -271,8 +304,8 @@
 
     const availableSteps = () => bookingSteps.filter((step) =>
         (!step.hasAttribute('data-booking-home-step') || bookingLocation.value === 'offsite') &&
-        !(freeService.checked && step.contains(promoCode)) &&
-        !((freeService.checked || promoCode.value.trim()) && step.hasAttribute('data-booking-services'))
+        !(freeChoice.checked && step.contains(promoCode)) &&
+        !((freeChoice.checked || promoCode.value.trim()) && step.hasAttribute('data-booking-services'))
     );
 
     function showBookingStep(step, focusHeading = true) {

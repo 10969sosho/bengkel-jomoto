@@ -42,6 +42,11 @@ class Vehicle extends Model
         return $this->hasMany(ServiceOrder::class);
     }
 
+    public function freeServiceClaims(): HasMany
+    {
+        return $this->hasMany(FreeServiceClaim::class);
+    }
+
     public function fuelLabel(): string
     {
         return $this->fuel_type === 'electric' ? 'Listrik' : 'Bensin';

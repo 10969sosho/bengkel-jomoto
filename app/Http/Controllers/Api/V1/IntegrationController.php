@@ -86,7 +86,6 @@ class IntegrationController extends Controller
             throw ValidationException::withMessages(['vehicle_id' => 'Kendaraan bukan milik customer tersebut.']);
         }
 
-        $coupon = ServiceOrder::couponForOdometer($vehicle, $data['odometer']);
         $vehicle->update(['last_odometer' => $data['odometer']]);
         $offsite = $data['location_type'] === 'offsite';
         $order = ServiceOrder::create([
@@ -94,8 +93,8 @@ class IntegrationController extends Controller
             'customer_id' => $customer->id,
             'vehicle_id' => $vehicle->id,
             'customer_complaint' => $data['customer_complaint'],
-            'service_type' => $coupon['service_type'] ?? ($offsite ? 'home_service' : 'regular'),
-            'coupon_milestone' => $coupon['milestone'] ?? null,
+            'service_type' => $offsite ? 'home_service' : 'regular',
+            'coupon_milestone' => null,
             'location_type' => $data['location_type'],
             'offsite_address' => $offsite ? $data['offsite_address'] : null,
             'location_notes' => $offsite ? ($data['location_notes'] ?? null) : null,

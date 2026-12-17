@@ -146,10 +146,8 @@ class CustomerBookingTest extends TestCase
         ];
         $this->actingAs($customer)->post(route('customer.orders.store'), $data + ['requested_services' => [$service->id]])
             ->assertSessionHasErrors('free_service');
-        $this->post(route('customer.orders.store'), $data)->assertRedirectToRoute('customer.index');
-        $this->assertSame([], ServiceOrder::sole()->requested_services);
-        $this->assertSame('free_atpm', ServiceOrder::sole()->service_type);
-        $this->post(route('customer.orders.store'), $data)->assertSessionHasErrors('odometer');
+        $this->post(route('customer.orders.store'), $data)->assertSessionHasErrors('claim_number');
+        $this->assertSame(0, ServiceOrder::count());
     }
 
     public function test_walk_in_order_is_visible_to_admin_without_customer_registration(): void

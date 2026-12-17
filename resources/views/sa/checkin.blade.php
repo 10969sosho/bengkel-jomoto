@@ -77,7 +77,7 @@
                             class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-200">
                         <option value="">— Pilih Pelanggan —</option>
                         @foreach($customers as $c)
-                            <option value="{{ $c->id }}" data-name="{{ $c->name }}" data-phone="{{ $c->phone ?: $c->whatsapp }}" data-address="{{ $c->address }}" @selected(old('customer_id') == $c->id)>
+                            <option value="{{ $c->id }}" data-name="{{ $c->name }}" data-phone="{{ $centerContacts[$c->id]['phone'] ?? ($c->phone ?: $c->whatsapp) }}" data-address="{{ $centerContacts[$c->id]['address'] ?? $c->address }}" @selected(old('customer_id') == $c->id)>
                                 {{ $c->name }} ({{ $c->phone ?: $c->email }})
                             </option>
                         @endforeach
@@ -98,7 +98,7 @@
             <div>
                 <label class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Nomor Kontak (HP / WA) *</label>
                 <input type="text" name="customer_phone" id="customer_phone" required
-                       value="{{ old('customer_phone', $booking?->customer?->phone ?: $booking?->customer?->whatsapp) }}"
+                       value="{{ old('customer_phone', $centerContacts[$booking?->customer_id]['phone'] ?? ($booking?->customer?->phone ?: $booking?->customer?->whatsapp)) }}"
                        placeholder="0812xxxxxxx"
                        class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-lime-400 focus:bg-white">
             </div>
@@ -107,7 +107,7 @@
             <div class="sm:col-span-2 lg:col-span-3">
                 <label class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Alamat Pelanggan</label>
                 <input type="text" name="customer_address" id="customer_address"
-                       value="{{ old('customer_address', $booking?->customer?->address ?: $booking?->offsite_address) }}"
+                       value="{{ old('customer_address', $centerContacts[$booking?->customer_id]['address'] ?? ($booking?->customer?->address ?: $booking?->offsite_address)) }}"
                        placeholder="Alamat domisili pelanggan..."
                        class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-lime-400 focus:bg-white">
             </div>

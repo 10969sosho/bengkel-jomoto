@@ -73,6 +73,7 @@ Route::middleware('role:customer')->prefix('customer')->name('customer.')->group
     Route::get('/vehicles', [CustomerController::class, 'vehicles'])->name('vehicles');
     Route::get('/booking/create', [CustomerController::class, 'createBooking'])->name('booking.create');
     Route::post('/vehicles', [CustomerController::class, 'storeVehicle'])->name('vehicles.store');
+    Route::patch('/vehicles/{vehicle}/chassis', [CustomerController::class, 'updateChassis'])->name('vehicles.chassis');
     Route::post('/service-orders', [CustomerController::class, 'storeOrder'])->name('orders.store');
     Route::get('/service-orders/{serviceOrder}/estimate', [CustomerController::class, 'showEstimate'])->name('orders.estimate');
     Route::post('/service-orders/{serviceOrder}/additions', [ServiceAdditionController::class, 'store'])->name('additions.store');
@@ -81,6 +82,8 @@ Route::middleware('role:customer')->prefix('customer')->name('customer.')->group
 });
 
 Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/motor-types', [AdminController::class, 'motorTypes'])->name('motorTypes');
+    Route::patch('/motor-types/{motorType}', [AdminController::class, 'updateMotorType'])->name('motorTypes.update');
     Route::get('/wo/{serviceOrder}', [AdminController::class, 'workOrder'])->name('workOrder');
     Route::get('/wo/{serviceOrder}/invoice', [AdminController::class, 'downloadInvoice'])->name('downloadInvoice');
     Route::get('/customers', [AdminController::class, 'customers'])->name('customers');

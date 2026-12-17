@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Models\MotorType;
 use App\Models\ServiceOrder;
 use App\Models\ServicePricelist;
 use App\Models\SubMaterialCatalog;
@@ -18,6 +19,22 @@ use Illuminate\View\View;
 
 class AdminController extends Controller
 {
+    public function motorTypes(): View
+    {
+        return view('admin.motor-types', ['motorTypes' => MotorType::orderBy('name')->get()]);
+    }
+
+    public function updateMotorType(Request $request, MotorType $motorType): RedirectResponse
+    {
+        $data = $request->validate([
+            'service_price' => ['required', 'integer', 'min:0', 'max:100000000'],
+            'oil_price' => ['required', 'integer', 'min:0', 'max:100000000'],
+        ]);
+        $motorType->update($data);
+
+        return back()->with('success', 'Biaya tipe motor diperbarui.');
+    }
+
     public function customers(Request $request): View
     {
         $search = trim($request->string('q')->toString());
@@ -33,7 +50,8 @@ class AdminController extends Controller
     public function customer(User $customer): View
     {
         abort_unless($customer->role === 'customer' && $customer->customerOrders()->exists(), 404);
-        $orders = $customer->customerOrders()->with(['vehicle', 'invoice'])->latest('id')->paginate(15);
+        $orders = $customer->customerOrders()->with(['vehicle', 'invoice', 'freeServiceClaim.motorType'])->latest('id')->paginate(15);
+        $vehicles = $customer->vehicles()->with(['freeServiceClaims.serviceOrder', 'freeServiceClaims.motorType', 'serviceOrders'])->orderBy('plate_number')->get();
         $number = preg_replace('/^0/', '62', $customer->whatsappNumber());
         $links = [];
         if ($number) {
@@ -45,7 +63,7 @@ class AdminController extends Controller
             }
         }
 
-        return view('admin.customer', compact('customer', 'orders', 'links'));
+        return view('admin.customer', compact('customer', 'orders', 'links', 'vehicles'));
     }
 
     public function updateContact(Request $request, User $customer): RedirectResponse

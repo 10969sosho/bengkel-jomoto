@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\FreeServiceClaim;
 use App\Models\PromoVoucher;
 use App\Models\ServiceOrder;
 use App\Models\ServicePricelist;
 use App\Models\Vehicle;
+use App\Services\FreeService;
 use App\Services\WhatsAppService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -64,7 +67,24 @@ class CustomerController extends Controller
 
         $pricelists = ServicePricelist::serviceCategories()->active()->orderBy('category')->orderBy('service_name')->get();
 
-        return view('customer.booking.create', compact('vehicles', 'pricelists'));
+        $purchases = [];
+        foreach ($vehicles as $vehicle) {
+            try {
+                $purchase = app(FreeService::class)->purchase($vehicle);
+                if ($purchase) {
+                    $purchases[$vehicle->id] = [
+                        'date' => $purchase['date']->format('Y-m-d'),
+                        'name' => $purchase['type']->name,
+                        'oil_price' => $purchase['type']->oil_price,
+                        'used' => app(FreeService::class)->usedNumbers($vehicle, $purchase['order_id']),
+                    ];
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return view('customer.booking.create', compact('vehicles', 'pricelists', 'purchases'));
     }
 
     public function storeVehicle(Request $request): RedirectResponse
@@ -85,6 +105,15 @@ class CustomerController extends Controller
         return back()->with('success', 'Kendaraan berhasil didaftarkan.');
     }
 
+    public function updateChassis(Request $request, Vehicle $vehicle): RedirectResponse
+    {
+        abort_unless($vehicle->user_id === $request->user()->id, 403);
+        $data = $request->validate(['chassis_number' => ['required', 'string', 'max:100']]);
+        $vehicle->update(['chassis_number' => trim($data['chassis_number'])]);
+
+        return back()->with('success', 'Nomor rangka kendaraan diperbarui.');
+    }
+
     public function storeOrder(Request $request, WhatsAppService $whatsapp): RedirectResponse
     {
         $data = $request->validate([
@@ -98,65 +127,101 @@ class CustomerController extends Controller
             'location_notes' => ['nullable', 'string', 'max:255'],
             'promo_code' => ['nullable', 'string', 'max:32', 'alpha_dash:ascii'],
             'free_service' => ['sometimes', 'accepted', 'prohibits:promo_code,requested_services'],
+            'claim_number' => ['required_with:free_service', 'integer', 'between:1,3'],
+            'claim_oil' => ['nullable', 'boolean'],
             'requested_services' => ['required_without_all:promo_code,free_service', 'prohibits:promo_code', 'array', 'min:1'],
             'requested_services.*' => ['integer', 'distinct', Rule::exists('service_pricelists', 'id')->where('is_active', true)],
             'stnk_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $vehicle = $request->user()->vehicles()->findOrFail($data['vehicle_id']);
-        $order = DB::transaction(function () use ($data, $request, $vehicle): ServiceOrder {
-            $voucher = null;
-            if (! empty($data['promo_code'])) {
-                $voucher = PromoVoucher::where('code', strtoupper($data['promo_code']))->lockForUpdate()->first();
-                if (! $voucher || $voucher->expires_on->isBefore(today()) || $voucher->serviceOrder()->exists()) {
-                    throw ValidationException::withMessages(['promo_code' => 'Kode promo tidak tersedia, sudah digunakan, atau kedaluwarsa.']);
+        try {
+            $order = DB::transaction(function () use ($data, $request, $vehicle): ServiceOrder {
+                $voucher = null;
+                if (! empty($data['promo_code'])) {
+                    $voucher = PromoVoucher::where('code', strtoupper($data['promo_code']))->lockForUpdate()->first();
+                    if (! $voucher || $voucher->expires_on->isBefore(today()) || $voucher->serviceOrder()->exists()) {
+                        throw ValidationException::withMessages(['promo_code' => 'Kode promo tidak tersedia, sudah digunakan, atau kedaluwarsa.']);
+                    }
+                    if ($data['location_type'] !== 'onsite') {
+                        throw ValidationException::withMessages(['promo_code' => 'Voucher hanya berlaku untuk servis di bengkel.']);
+                    }
                 }
-                if ($data['location_type'] !== 'onsite') {
-                    throw ValidationException::withMessages(['promo_code' => 'Voucher hanya berlaku untuk servis di bengkel.']);
-                }
-            }
 
-            $vehicle = Vehicle::lockForUpdate()->findOrFail($vehicle->id);
-            $coupon = null;
-            if (! empty($data['free_service'])) {
-                $coupon = ServiceOrder::couponForOdometer($vehicle, $data['odometer']);
-                if (! $coupon) {
-                    throw ValidationException::withMessages(['odometer' => 'Servis gratis tidak tersedia untuk kilometer ini atau sudah diklaim.']);
+                $vehicle = Vehicle::lockForUpdate()->findOrFail($vehicle->id);
+                $purchase = null;
+                if (! empty($data['free_service'])) {
+                    $claimNumber = (int) $data['claim_number'];
+                    $freeService = app(FreeService::class);
+                    $purchase = $freeService->purchase($vehicle);
+                    if (! $purchase || ! in_array($claimNumber, $freeService->options($vehicle, $data['odometer']), true)) {
+                        throw ValidationException::withMessages(['claim_number' => 'Klaim belum tersedia atau sudah digunakan. Periksa nomor rangka dan data pembelian.']);
+                    }
                 }
-            }
-            $offsite = $data['location_type'] === 'offsite';
-            $vehicle->update(['last_odometer' => $data['odometer']]);
+                $offsite = $data['location_type'] === 'offsite';
+                $vehicle->update(['last_odometer' => $data['odometer']]);
 
-            $order = ServiceOrder::create([
-                'promo_voucher_id' => $voucher?->id,
-                'wo_number' => ServiceOrder::generateWoNumber(),
-                'customer_id' => $request->user()->id,
-                'vehicle_id' => $vehicle->id,
-                'customer_complaint' => $data['customer_complaint'],
-                'requested_services' => array_values($data['requested_services'] ?? []),
-                'stnk_photo' => $request->file('stnk_photo')->store('stnk', 'public'),
-                'odometer' => $data['odometer'],
-                'booking_date' => $data['booking_date'] ?? null,
-                'need_tax_invoice' => (bool) ($data['need_tax_invoice'] ?? false),
-                'service_type' => $coupon['service_type'] ?? ($offsite ? 'home_service' : 'regular'),
-                'coupon_milestone' => $coupon['milestone'] ?? null,
-                'location_type' => $data['location_type'],
-                'offsite_address' => $offsite ? $data['offsite_address'] : null,
-                'location_notes' => $offsite ? ($data['location_notes'] ?? null) : null,
-                'visit_fee' => 0,
-                'status' => 'draft',
-            ]);
-            if ($voucher) {
-                foreach ($voucher->benefits() as $benefit) {
-                    $order->items()->create($benefit + [
-                        'category' => PromoVoucher::ITEM_CATEGORY, 'quantity' => 1,
-                        'unit_price' => 0, 'subtotal' => 0, 'is_free' => true, 'free_reason' => $voucher->code,
+                $order = ServiceOrder::create([
+                    'promo_voucher_id' => $voucher?->id,
+                    'wo_number' => ServiceOrder::generateWoNumber(),
+                    'customer_id' => $request->user()->id,
+                    'vehicle_id' => $vehicle->id,
+                    'customer_complaint' => $data['customer_complaint'],
+                    'requested_services' => array_values($data['requested_services'] ?? []),
+                    'stnk_photo' => $request->file('stnk_photo')->store('stnk', 'public'),
+                    'odometer' => $data['odometer'],
+                    'booking_date' => $data['booking_date'] ?? null,
+                    'need_tax_invoice' => (bool) ($data['need_tax_invoice'] ?? false),
+                    'service_type' => $purchase ? 'free_atpm' : ($offsite ? 'home_service' : 'regular'),
+                    'coupon_milestone' => null,
+                    'location_type' => $data['location_type'],
+                    'offsite_address' => $offsite ? $data['offsite_address'] : null,
+                    'location_notes' => $offsite ? ($data['location_notes'] ?? null) : null,
+                    'visit_fee' => 0,
+                    'status' => 'draft',
+                ]);
+                if ($purchase) {
+                    $number = (int) $data['claim_number'];
+                    $oilSelected = $number === 1 || ! empty($data['claim_oil']);
+                    FreeServiceClaim::create([
+                        'vehicle_id' => $vehicle->id, 'service_order_id' => $order->id,
+                        'motor_type_id' => $purchase['type']->id, 'center_order_id' => $purchase['order_id'],
+                        'purchase_date' => $purchase['date'], 'claim_number' => $number,
+                        'service_price' => $purchase['type']->service_price, 'oil_price' => $purchase['type']->oil_price,
+                        'oil_selected' => $oilSelected, 'odometer' => $data['odometer'],
                     ]);
+                    $order->items()->create([
+                        'item_type' => 'service', 'item_name' => 'Jasa Servis Gratis '.$number,
+                        'quantity' => 1, 'unit_price' => $purchase['type']->service_price, 'subtotal' => 0,
+                        'is_free' => true, 'free_reason' => 'Klaim servis gratis '.$number, 'category' => 'Klaim Servis Gratis',
+                    ]);
+                    if ($oilSelected) {
+                        $order->items()->create([
+                            'item_type' => 'sparepart', 'item_name' => 'Oli '.$purchase['type']->name,
+                            'quantity' => 1, 'unit_price' => $purchase['type']->oil_price,
+                            'subtotal' => $number === 1 ? 0 : $purchase['type']->oil_price,
+                            'is_free' => $number === 1, 'free_reason' => $number === 1 ? 'Klaim servis gratis 1' : null,
+                            'category' => 'Klaim Servis Gratis',
+                        ]);
+                    }
                 }
-            }
+                if ($voucher) {
+                    foreach ($voucher->benefits() as $benefit) {
+                        $order->items()->create($benefit + [
+                            'category' => PromoVoucher::ITEM_CATEGORY, 'quantity' => 1,
+                            'unit_price' => 0, 'subtotal' => 0, 'is_free' => true, 'free_reason' => $voucher->code,
+                        ]);
+                    }
+                }
 
-            return $order;
-        });
+                return $order;
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if (! empty($data['free_service']) && FreeServiceClaim::where('vehicle_id', $vehicle->id)->where('claim_number', $data['claim_number'])->exists()) {
+                throw ValidationException::withMessages(['claim_number' => 'Klaim ini sudah digunakan atau sedang diproses.']);
+            }
+            throw $exception;
+        }
 
         $whatsapp->notify($order, "Halo {$order->customer?->name}! Booking servis Anda sudah kami terima dan sedang diproses Sales Adviser.");
 

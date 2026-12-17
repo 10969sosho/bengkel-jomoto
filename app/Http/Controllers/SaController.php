@@ -11,6 +11,7 @@ use App\Models\ServicePricelist;
 use App\Models\SubMaterialCatalog;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\CenterCustomerData;
 use App\Services\JomotoCustomerSyncService;
 use App\Services\WhatsAppService;
 use Illuminate\Http\JsonResponse;
@@ -86,8 +87,8 @@ class SaController extends Controller
         }
 
         $vehicle = Vehicle::findOrFail($data['vehicle_id']);
-        $coupon = $booking && ! $booking->coupon_milestone
-                ? null : ServiceOrder::couponForOdometer($vehicle, $data['odometer'], $booking?->id);
+        $coupon = ! $booking || $booking->freeServiceClaim()->exists() ? null : (! $booking->coupon_milestone
+                ? null : ServiceOrder::couponForOdometer($vehicle, $data['odometer'], $booking?->id));
         if ($booking?->coupon_milestone && ($coupon['milestone'] ?? null) !== $booking->coupon_milestone) {
             throw ValidationException::withMessages(['odometer' => 'Kilometer tidak sesuai dengan klaim servis gratis pada booking.']);
         }
@@ -102,7 +103,7 @@ class SaController extends Controller
             'location_notes' => $offsite ? ($data['location_notes'] ?? null) : null,
             'visit_fee' => $offsite ? ($data['visit_fee'] ?? 50_000) : 0,
             'odometer' => $data['odometer'],
-            'service_type' => $coupon['service_type'] ?? ($offsite ? 'home_service' : 'regular'),
+            'service_type' => $booking?->freeServiceClaim()->exists() ? 'free_atpm' : ($coupon['service_type'] ?? ($offsite ? 'home_service' : 'regular')),
             'coupon_milestone' => $coupon['milestone'] ?? null,
             'customer_complaint' => $data['customer_complaint'],
             'estimated_completion' => $data['estimated_completion'] ?? null,
@@ -130,7 +131,7 @@ class SaController extends Controller
     public function show(ServiceOrder $serviceOrder): View
     {
         $serviceOrder->load([
-            'customer', 'vehicle', 'technician', 'sa', 'items', 'inspection', 'workLogs', 'invoice', 'serviceAdditions', 'promoVoucher',
+            'customer', 'vehicle', 'technician', 'sa', 'items', 'inspection', 'workLogs', 'invoice', 'serviceAdditions', 'promoVoucher', 'freeServiceClaim',
         ]);
 
         $pricelists = ServicePricelist::active()->orderBy('category')->orderBy('service_name')->get();
@@ -343,7 +344,7 @@ class SaController extends Controller
             'sa_diagnosis' => ['nullable', 'string', 'max:2000'],
             'estimate_discount' => ['nullable', 'numeric', 'min:0'],
             'estimate_tax' => ['nullable', 'numeric', 'min:0'],
-            'items' => $serviceOrder->promo_voucher_id ? ['sometimes', 'array'] : ['required', 'array', 'min:1'],
+            'items' => ($serviceOrder->promo_voucher_id || $serviceOrder->freeServiceClaim()->exists()) ? ['sometimes', 'array'] : ['required', 'array', 'min:1'],
             'items.*.item_type' => ['required', 'in:service,sparepart,sub_material'],
             'items.*.item_name' => ['required', 'string', 'max:255'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
@@ -351,7 +352,7 @@ class SaController extends Controller
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
             'items.*.is_free' => ['nullable', 'in:1,on,true'],
             'items.*.free_reason' => ['nullable', 'string', 'max:255'],
-            'items.*.category' => ['nullable', 'string', 'max:255', Rule::notIn([PromoVoucher::ITEM_CATEGORY])],
+            'items.*.category' => ['nullable', 'string', 'max:255', Rule::notIn([PromoVoucher::ITEM_CATEGORY, 'Klaim Servis Gratis'])],
             'items.*.service_action' => ['nullable', 'string', 'max:10'],
         ]);
 
@@ -362,10 +363,10 @@ class SaController extends Controller
             }
 
             $serviceOrder->items()->where(fn ($query) => $query
-                ->whereNull('category')->orWhere('category', '!=', PromoVoucher::ITEM_CATEGORY))
+                ->whereNull('category')->orWhereNotIn('category', [PromoVoucher::ITEM_CATEGORY, 'Klaim Servis Gratis']))
                 ->delete();
 
-            $totalGross = 0;
+            $totalGross = (int) $serviceOrder->items()->where('category', 'Klaim Servis Gratis')->where('is_free', false)->sum('subtotal');
             $totalItemDiscount = 0;
 
             foreach ($data['items'] ?? [] as $item) {
@@ -578,12 +579,19 @@ class SaController extends Controller
         }
 
         $customers = User::where('role', 'customer')->with('vehicles')->orderBy('name')->get();
+        try {
+            $centerContacts = app(CenterCustomerData::class)->contacts($customers);
+        } catch (\Throwable $exception) {
+            report($exception);
+            $centerContacts = [];
+        }
         $technicians = User::where('role', 'teknisi')->orderBy('name')->get();
         $nextInspectionNumber = Inspection::generateInspectionNumber();
 
         return view('sa.checkin', [
             'booking' => $booking,
             'customers' => $customers,
+            'centerContacts' => $centerContacts,
             'technicians' => $technicians,
             'nextInspectionNumber' => $nextInspectionNumber,
             'documentsChecklist' => Inspection::DOCUMENTS_CHECKLIST,
@@ -695,8 +703,8 @@ class SaController extends Controller
                 $vehicle->update($vehicleUpdate);
             }
 
-            $coupon = $booking && ! $booking->coupon_milestone
-                ? null : ServiceOrder::couponForOdometer($vehicle, $data['odometer'], $booking?->id);
+            $coupon = ! $booking || $booking->freeServiceClaim()->exists() ? null : (! $booking->coupon_milestone
+                ? null : ServiceOrder::couponForOdometer($vehicle, $data['odometer'], $booking?->id));
             if ($booking?->coupon_milestone && ($coupon['milestone'] ?? null) !== $booking->coupon_milestone) {
                 throw ValidationException::withMessages(['odometer' => 'Kilometer tidak sesuai dengan klaim servis gratis pada booking.']);
             }
@@ -714,7 +722,7 @@ class SaController extends Controller
                 'visit_date' => $data['visit_date'] ?? now()->toDateString(),
                 'complaint_category' => $data['complaint_category'] ?? 'Servis & Perawatan',
                 'odometer' => $data['odometer'],
-                'service_type' => $coupon['service_type'] ?? ($offsite ? 'home_service' : 'regular'),
+                'service_type' => $booking?->freeServiceClaim()->exists() ? 'free_atpm' : ($coupon['service_type'] ?? ($offsite ? 'home_service' : 'regular')),
                 'coupon_milestone' => $coupon['milestone'] ?? null,
                 'customer_complaint' => $data['customer_complaint'],
                 'sa_diagnosis' => $data['sa_diagnosis'] ?? null,
