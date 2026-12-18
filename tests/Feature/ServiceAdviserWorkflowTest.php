@@ -16,6 +16,12 @@ class ServiceAdviserWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['payments.accounts' => ['Bank Demo']]);
+    }
+
     public function test_sa_processes_customer_booking_into_assigned_work_order(): void
     {
         $sa = $this->user('Rina', 'sa');
@@ -127,15 +133,16 @@ class ServiceAdviserWorkflowTest extends TestCase
 
         $this->actingAs($sa)->post(route('sa.payments.pay', $invoice), [
             'payment_method' => 'transfer',
-            'bank_account' => 'BCA · 1234567890 a.n. Bengkel Jomoto',
+            'bank_account' => 'Bank Demo',
             'payment_reference' => 'TRX-001',
         ])->assertRedirect();
 
+        $this->assertFalse($invoice->markPaid('cash'));
         $this->assertDatabaseHas('invoices', [
             'id' => $invoice->id,
             'payment_status' => 'paid',
             'payment_method' => 'transfer',
-            'bank_account' => 'BCA · 1234567890 a.n. Bengkel Jomoto',
+            'bank_account' => 'Bank Demo',
             'payment_reference' => 'TRX-001',
         ]);
     }
@@ -177,7 +184,7 @@ class ServiceAdviserWorkflowTest extends TestCase
             'QRIS' => ['qris', ['payment_reference' => 'QRIS-INV-001']],
             'tunai' => ['cash', ['cash_received' => 2000]],
             'transfer bank' => ['transfer', [
-                'bank_account' => 'BCA · 1234567890 a.n. Bengkel Jomoto',
+                'bank_account' => 'Bank Demo',
                 'payment_reference' => 'TRX-002',
             ]],
         ];
@@ -226,5 +233,11 @@ class ServiceAdviserWorkflowTest extends TestCase
         ]);
 
         return Invoice::createFromOrder($order);
+    }
+
+    public function test_invoice_amount_in_words_handles_zero_and_thousands(): void
+    {
+        $this->assertSame('nol', Invoice::terbilang(0));
+        $this->assertSame('seribu lima ratus', Invoice::terbilang(1500));
     }
 }

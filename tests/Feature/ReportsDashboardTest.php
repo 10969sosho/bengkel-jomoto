@@ -51,7 +51,7 @@ class ReportsDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Rp 444')
             ->assertSee('Jasa Servis')
-            ->assertSee('Sparepart (HET)')
+            ->assertSee('Item (Oli & Sparepart)')
             ->assertSee('Sub-Material Custom')
             ->assertSee('QRIS')
             ->assertSee('Teknisi Demo')

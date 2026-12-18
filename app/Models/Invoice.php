@@ -83,15 +83,18 @@ class Invoice extends Model
         return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
     }
 
-    public function markPaid(string $method, ?string $reference = null, ?string $bankAccount = null): void
+    public function markPaid(string $method, ?string $reference = null, ?string $bankAccount = null): bool
     {
-        $this->update([
+        $updated = self::query()->whereKey($this->getKey())->where('payment_status', 'unpaid')->update([
             'payment_method' => $method,
             'payment_status' => 'paid',
             'payment_reference' => $reference,
             'bank_account' => $bankAccount,
             'paid_at' => now(),
         ]);
+        $this->refresh();
+
+        return $updated === 1;
     }
 
     public function paymentMethodLabel(): string
