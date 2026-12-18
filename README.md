@@ -8,6 +8,26 @@ The [workshop workflow](tests/Feature/NewWorkshopWorkflowTest.php) follows a boo
 
 The Laravel 13 application also handles [inspection uploads](tests/Feature/InspectionUploadTest.php), [free service claims](tests/Feature/FreeServiceClaimTest.php), and [customer synchronization](app/Services/JomotoCustomerSyncService.php).
 
+## Local setup
+
+Start from a fresh clone with PHP 8.5 and Composer. Use an isolated development database.
+
+```sh
+cp .env.example .env
+composer install
+php artisan key:generate
+```
+
+Keep SQLite for the workshop database. Configure separate local databases before trying customer or stock synchronization. Leave external services disconnected for the first walkthrough.
+
+```sh
+touch database/database.sqlite
+php artisan migrate
+php artisan serve --host=127.0.0.1
+```
+
+For the Vite assets, run `npm install` followed by `npm run dev` in a second terminal at the repository root.
+
 ## Fitur utama
 
 
