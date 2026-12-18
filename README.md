@@ -2,6 +2,10 @@
 
 A service adviser checks in a motorcycle. A technician records the inspection. The customer approves an estimate before work starts. Jomoto keeps these steps together for each vehicle, even when one customer owns several.
 
+## Automated checks
+
+Workshop tests run against SQLite and use fictional payment labels. See the [workflow](.github/workflows/quality.yml) for the commands.
+
 ## What can still change before invoicing?
 
 The [workshop workflow](tests/Feature/NewWorkshopWorkflowTest.php) follows a booking through inspection, approval, and the work order. The [final adjustment scenario](tests/Feature/EstimateFinalAdjustmentTest.php) covers a later decision — the adviser can revise the estimate during the final check before the invoice is issued.
@@ -18,7 +22,7 @@ composer install
 php artisan key:generate
 ```
 
-Keep SQLite for the workshop database. Configure separate local databases before trying customer or stock synchronization. Leave external services disconnected for the first walkthrough.
+Keep SQLite for the workshop database. Set `TRANSFER_ACCOUNTS` to pipe-separated labels in the local environment before accepting transfers. Without configured accounts, transfer validation rejects the payment. Configure separate local databases before trying customer or stock synchronization. Leave external services disconnected for the first walkthrough.
 
 ```sh
 touch database/database.sqlite

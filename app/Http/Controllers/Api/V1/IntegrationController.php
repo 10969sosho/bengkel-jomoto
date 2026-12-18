@@ -87,14 +87,15 @@ class IntegrationController extends Controller
         }
 
         $vehicle->update(['last_odometer' => $data['odometer']]);
+        $coupon = ServiceOrder::couponForOdometer($vehicle, (int) $data['odometer']);
         $offsite = $data['location_type'] === 'offsite';
         $order = ServiceOrder::create([
             'wo_number' => ServiceOrder::generateWoNumber(),
             'customer_id' => $customer->id,
             'vehicle_id' => $vehicle->id,
             'customer_complaint' => $data['customer_complaint'],
-            'service_type' => $offsite ? 'home_service' : 'regular',
-            'coupon_milestone' => null,
+            'service_type' => $coupon['service_type'] ?? ($offsite ? 'home_service' : 'regular'),
+            'coupon_milestone' => $coupon['milestone'] ?? null,
             'location_type' => $data['location_type'],
             'offsite_address' => $offsite ? $data['offsite_address'] : null,
             'location_notes' => $offsite ? ($data['location_notes'] ?? null) : null,

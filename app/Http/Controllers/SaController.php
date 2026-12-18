@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Auth\GlobalCustomerRegistration;
 use App\Models\Inspection;
 use App\Models\Invoice;
 use App\Models\PromoVoucher;
@@ -240,7 +241,7 @@ class SaController extends Controller
 
         $attributes = $data + ['password' => Str::random(40), 'role' => 'customer'];
         $customer = config('auth.global_accounts')
-            ? app(\App\Auth\GlobalCustomerRegistration::class)->register($attributes)
+            ? app(GlobalCustomerRegistration::class)->register($attributes)
             : User::create($attributes);
 
         return redirect()->route('sa.customers.show', $customer)->with('success', 'Customer baru berhasil ditambahkan.');
@@ -317,7 +318,7 @@ class SaController extends Controller
             'paid_today' => Invoice::where('payment_status', 'paid')->whereDate('paid_at', today())->sum('grand_total'),
             'transactions' => Invoice::count(),
         ];
-        $bankAccounts = InvoiceController::BANK_ACCOUNTS;
+        $bankAccounts = config('payments.accounts');
 
         return view('sa.payments', compact('invoices', 'stats', 'filter', 'search', 'bankAccounts'));
     }
