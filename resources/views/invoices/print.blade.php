@@ -19,8 +19,6 @@
         .sheet .money { width:28%; text-align:right; white-space:nowrap; }
         .sheet .detail { min-height:70px; }
         .sheet .notes { min-height:75px; white-space:pre-line; }
-        .sheet .sign { height:85px; text-align:center; vertical-align:bottom; color:#666; }
-        .sheet .signhead { text-align:center; }
         .sheet .status { padding:6px; border:1px solid #333; font-weight:bold; }
         .sheet .small { font-size:9px; }
         @media screen and (max-width:700px) { .sheet { margin:0; font-size:12px; } .sheet .layout > tbody > tr > td { display:block; width:100%; } .sheet .title { font-size:20px; } }
@@ -50,7 +48,7 @@
             <tr><td colspan="2"><img class="logo" src="{{ $logo }}" alt="Jomoto Center"></td></tr>
             <tr><td class="label">Nama Service Advisor</td><td>{{ $inspection?->sa_name ?: $order->sa?->name ?: '—' }}</td></tr>
             <tr><td class="label">Nama Mekanik</td><td>{{ $order->technician?->name ?: '—' }}</td></tr>
-            <tr><td class="label">Nama Manager</td><td>{{ $inspection?->manager_name ?: '—' }}</td></tr>
+            <tr><td class="label">Nama Manager</td><td>JONI</td></tr>
         </tbody></table>
         <div class="band">DATA KENDARAAN</div>
         <table><tbody>
@@ -107,9 +105,7 @@
             <div style="border:1px solid #333;padding:5px" class="small">{{ $invoice->bank_account }} {{ $invoice->payment_reference ? '· Ref '.$invoice->payment_reference : '' }}</div>
         @endif
     </td></tr></tbody></table>
-    <table><thead><tr><th>PELANGGAN</th><th colspan="2">PIHAK BENGKEL</th></tr></thead><tbody>
-        <tr><td class="sign">{{ $order->customer?->name ?: 'Pelanggan' }}</td><td class="sign">{{ $order->sa?->name ?: 'Service Advisor' }}</td><td class="sign">{{ $inspection?->manager_name ?: 'Manager' }}</td></tr>
-    </tbody></table>
+
 </main>
 </body>
 </html>
