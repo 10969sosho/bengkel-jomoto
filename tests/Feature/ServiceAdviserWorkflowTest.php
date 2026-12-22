@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Models\ServiceOrder;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\WorkshopQr;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -147,6 +148,36 @@ class ServiceAdviserWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_qris_requires_verified_bank_payment(): void
+    {
+        $invoice = $this->invoice();
+        $this->actingAs($this->user('Kasir', 'sa'));
+        $this->post(route('sa.payments.pay', $invoice), ['payment_method' => 'qris', 'payment_reference' => 'manual'])->assertSessionHasErrors('payment_method');
+        $this->post(route('invoices.close-free', $invoice))->assertStatus(422);
+        $this->assertFalse($invoice->refresh()->isPaid());
+        $this->get(route('invoices.qris', $invoice))->assertOk()->assertSee('Buat QRIS');
+        $gateway = new class extends WorkshopQr
+        {
+            protected function bank(array $data): array
+            {
+                return $data['op'] === 'generate' ? ['reference' => 'REF-TEST', 'external' => '123', 'qr' => 'SIMULASI', 'date' => '20261215'] : ['paid' => true, 'reference' => 'REF-TEST', 'issuer' => 'iss', 'paid_at' => now()->toIso8601String()];
+            }
+        };
+        $this->app->instance(WorkshopQr::class, $gateway);
+        $this->postJson(route('invoices.qris', $invoice), ['generate' => true])->assertOk()->assertJsonPath('qr', 'SIMULASI');
+        $this->postJson(route('invoices.qris', $invoice), ['generate' => true])->assertOk()->assertJsonPath('qr', 'SIMULASI');
+        $this->assertDatabaseCount('workshop_qrs', 1);
+        $this->post(route('sa.payments.pay', $invoice), ['payment_method' => 'cash', 'cash_received' => 5000])->assertSessionHasErrors('payment_method');
+        $event = ['refs' => ['REF-TEST'], 'status' => '00', 'currency' => 'IDR', 'amount' => $invoice->grand_total];
+        $this->assertSame('rejected', $gateway->notify(['amount' => 1] + $event));
+        $this->assertSame('unmatched', $gateway->notify(['refs' => ['other']] + $event));
+        $this->assertFalse($invoice->refresh()->isPaid());
+        $this->assertSame('accepted', $gateway->notify($event));
+        $this->assertSame('accepted', $gateway->notify($event));
+        $this->assertTrue($invoice->refresh()->isPaid());
+        $this->assertSame('REF-TEST', $invoice->payment_reference);
+    }
+
     #[DataProvider('paymentMethods')]
     public function test_cashier_accepts_each_payment_method(string $method, array $paymentData): void
     {
@@ -181,7 +212,7 @@ class ServiceAdviserWorkflowTest extends TestCase
     public static function paymentMethods(): array
     {
         return [
-            'QRIS' => ['qris', ['payment_reference' => 'QRIS-INV-001']],
+
             'tunai' => ['cash', ['cash_received' => 2000]],
             'transfer bank' => ['transfer', [
                 'bank_account' => 'Bank Demo',

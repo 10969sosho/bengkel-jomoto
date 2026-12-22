@@ -82,6 +82,7 @@ Route::middleware('role:customer')->prefix('customer')->name('customer.')->group
 });
 
 Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::post('/invoices/{invoice}/settlement', [InvoiceController::class, 'settle'])->name('settle');
     Route::get('/motor-types', [AdminController::class, 'motorTypes'])->name('motorTypes');
     Route::patch('/motor-types/{motorType}', [AdminController::class, 'updateMotorType'])->name('motorTypes.update');
     Route::get('/wo/{serviceOrder}', [AdminController::class, 'workOrder'])->name('workOrder');
@@ -115,3 +116,7 @@ Route::get('/api-docs', fn () => view('api-docs'))
 
 Route::get('/invoices/{invoice}/print', [InvoiceController::class, 'print'])
     ->middleware('role:admin,sa,customer')->name('invoices.print');
+
+Route::post('/invoices/{invoice}/close-free', [InvoiceController::class, 'closeFree'])->middleware('role:sa,teknisi')->name('invoices.close-free');
+
+Route::match(['get', 'post'], '/invoices/{invoice}/qris', [InvoiceController::class, 'qr'])->middleware(['role:sa,teknisi', 'throttle:40,1'])->name('invoices.qris');

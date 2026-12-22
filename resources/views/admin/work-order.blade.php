@@ -41,6 +41,23 @@
         <p>Kunjungan Rp {{ number_format($order->visit_fee) }} · Diskon Rp {{ number_format($order->estimate_discount) }} · PPN Rp {{ number_format($order->estimate_tax) }}</p>
         @if($order->invoice)
             <p>{{ $order->invoice->invoice_number }} · {{ $order->invoice->isPaid() ? 'Lunas' : 'Belum dibayar' }} · Rp {{ number_format($order->invoice->grand_total) }}</p>
+            @if($order->invoice->isPaid() && $order->invoice->payment_method === 'qris')
+                <p>QRIS · Ref {{ $order->invoice->payment_reference }} · Rp {{ number_format($order->invoice->grand_total, 0, ',', '.') }}</p>
+                @if($order->invoice->settlement_verified_at)
+                    <p>Dana masuk · {{ $order->invoice->settlement_reference }} · diverifikasi {{ $order->invoice->settlement_verified_at }}</p>
+                @else
+                    <form method="POST" action="{{ route('admin.settle', $order->invoice) }}" class="space-y-3">
+                        @csrf
+                        <strong>Menunggu settlement</strong>
+                        <label class="block">Referensi laporan settlement atau mutasi OCBC
+                            <input class="w-full rounded-xl border p-3" name="settlement_reference" required minlength="4" maxlength="100">
+                        </label>
+                        @error('settlement_reference') <p>{{ $message }}</p> @enderror
+                        <label class="block"><input type="checkbox" required name="verified" value="1"> Saya sudah mencocokkan transaksi dan memastikan dana masuk ke rekening.</label>
+                        <button class="rounded-xl bg-slate-900 p-3 font-bold text-white">Konfirmasi dana masuk</button>
+                    </form>
+                @endif
+            @endif
             <a href="{{ route('admin.downloadInvoice', $order) }}" class="block rounded-xl bg-lime-300 p-3 text-center font-bold">Unduh invoice</a>
         @endif
     </section>

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 class Invoice extends Model
 {
@@ -67,7 +68,8 @@ class Invoice extends Model
             'discount_amount' => $discount,
             'tax_amount' => $tax,
             'grand_total' => $subtotal - $discount + $tax,
-            'payment_status' => 'unpaid',
+            'payment_status' => $subtotal - $discount + $tax == 0 ? 'paid' : 'unpaid',
+            'paid_at' => $subtotal - $discount + $tax == 0 ? now() : null,
         ]);
     }
 
@@ -81,6 +83,17 @@ class Invoice extends Model
         $seq = $last ? ((int) substr($last, -4)) + 1 : 1;
 
         return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function closeFree(): void
+    {
+        DB::transaction(function () {
+            $invoice = self::lockForUpdate()->findOrFail($this->id);
+            abort_unless((float) $invoice->getRawOriginal('grand_total') === 0.0 && $invoice->serviceOrder->status === 'invoiced', 422);
+            if (! $invoice->isPaid()) {
+                $invoice->update(['payment_status' => 'paid', 'paid_at' => now(), 'payment_method' => null]);
+            }
+        });
     }
 
     public function markPaid(string $method, ?string $reference = null, ?string $bankAccount = null): bool
