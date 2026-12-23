@@ -61,6 +61,7 @@
                     </h2>
                     <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">{{ $recentOrders->total() }} WO</span>
                 </div>
+                <a href="{{ route('admin.ratings') }}" class="block border-b bg-amber-50 px-5 py-3 text-sm font-bold text-amber-800">★ Evaluasi rating pelanggan ›</a>
                 <div class="overflow-x-auto">
                     <table class="record-list w-full text-sm">
                         <thead class="bg-slate-50/80 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
@@ -75,7 +76,7 @@
                         <tbody class="divide-y divide-slate-100">
                             @forelse($recentOrders as $order)
                                 <tr class="transition hover:bg-slate-50/70">
-                                    <td class="px-5 py-3.5 font-mono text-sm font-bold text-slate-900"><a class="underline" href="{{ route('admin.workOrder', $order) }}">{{ $order->wo_number }}</a></td>
+                                    <td class="px-5 py-3.5 font-mono text-sm font-bold text-slate-900"><a class="underline" href="{{ route('admin.workOrder', $order) }}">{{ $order->wo_number }}</a>@if($order->rating)<div class="text-amber-700">★ {{ $order->rating }}/5</div>@endif</td>
                                     <td class="px-5 py-3.5">
                                         <div class="font-semibold text-slate-800">{{ $order->customer?->name }}</div>
                                         <div class="text-xs text-slate-400">{{ $order->vehicle?->plate_number }} · {{ $order->vehicle?->fullName() }}</div>

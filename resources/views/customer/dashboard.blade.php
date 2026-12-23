@@ -303,6 +303,35 @@
                                 <h3 class="font-bold text-slate-900">{{ $order->vehicle?->fullName() }}</h3>
                                 <p class="text-sm text-slate-500">{{ $order->vehicle?->plate_number }}</p>
                             </div>
+                            @if($order->status === 'invoiced')
+                                @once
+                                    <style>
+                                        .wo-stars label:has(input:checked), .wo-stars label:has(~ label input:checked) { color: #d97706 }
+                                        .wo-stars label:has(input:focus-visible) { outline: 2px solid #334155 }
+                                    </style>
+                                @endonce
+                                <form id="rating-{{ $order->id }}" method="POST" action="{{ route('customer.rating', $order) }}" class="scroll-mt-24 rounded-xl bg-slate-50 p-3 text-center">
+                                    @csrf
+                                    @method('PATCH')
+                                    <fieldset>
+                                        <legend class="mx-auto text-sm font-bold">{{ $order->rating ? 'Rating Anda · '.$order->rating.'/5' : 'Bagaimana servis kami?' }}</legend>
+                                        <div class="wo-stars mx-auto flex max-w-xs justify-center">
+                                            @for($star = 1; $star <= 5; $star++)
+                                                <label class="flex h-12 min-w-0 flex-1 items-center justify-center text-3xl {{ $star <= $order->rating ? 'text-amber-600' : 'cursor-pointer text-slate-300' }}">
+                                                    <input type="radio" class="sr-only" name="rating" value="{{ $star }}" aria-label="{{ $star }} bintang" @disabled($star <= $order->rating) @checked($order->rating == $star && $star === 5) required>
+                                                    <span aria-hidden="true">★</span>
+                                                </label>
+                                            @endfor
+                                        </div>
+                                    </fieldset>
+                                    @if($order->rating < 5)
+                                        <p class="mb-2 text-xs text-slate-600">Setelah disimpan, rating hanya bisa dinaikkan.</p>
+                                        <button class="w-full rounded-xl bg-slate-900 px-3 py-3 text-sm font-bold text-white">{{ $order->rating ? 'Naikkan rating' : 'Simpan rating' }}</button>
+                                    @else
+                                        <p class="text-xs font-semibold">Terima kasih atas 5 bintangnya!</p>
+                                    @endif
+                                </form>
+                            @endif
                             @if($order->invoice)
                                 <a href="{{ route('invoices.print', $order->invoice) }}"
                                    class="mt-auto inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-3 py-2 text-center text-xs font-bold text-purple-700 hover:bg-purple-100">

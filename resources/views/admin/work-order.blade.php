@@ -6,6 +6,9 @@
     <a href="{{ route('admin.index') }}">‹ Daftar Work Order</a>
     <section class="space-y-3 rounded-2xl border bg-white p-5">
         <h2 class="text-lg font-bold">{{ $order->wo_number }} · {{ $order->statusLabel() }}</h2>
+        @if($order->status === 'invoiced')
+            <a href="{{ route('admin.ratings') }}" class="block font-bold text-amber-700">Rating pelanggan · {{ $order->rating ? '★ '.$order->rating.'/5' : 'Belum dinilai' }} ›</a>
+        @endif
         <a class="block font-semibold underline" href="{{ route('admin.customer', $order->customer_id) }}">{{ $order->customer?->name }} · {{ $order->customer?->phone }}</a>
         <p>{{ $order->vehicle?->fullName() }} · {{ $order->vehicle?->plate_number }} · {{ $order->odometer }} km</p>
         <p>{{ $order->created_at->format('d/m/Y H:i') }} · {{ $order->serviceTypeLabel() }} · {{ $order->offsite_address ?: 'Bengkel' }}</p>

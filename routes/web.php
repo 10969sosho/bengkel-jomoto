@@ -6,6 +6,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PromoVoucherController;
+use App\Http\Controllers\RatingController;
 use App\Http\Controllers\SaController;
 use App\Http\Controllers\ServiceAdditionController;
 use App\Http\Controllers\TeknisiController;
@@ -70,6 +71,7 @@ Route::middleware('role:teknisi')->prefix('teknisi')->name('teknisi.')->group(fu
 
 Route::middleware('role:customer')->prefix('customer')->name('customer.')->group(function () {
     Route::get('/', [CustomerController::class, 'index'])->name('index');
+    Route::patch('/service-orders/{serviceOrder}/rating', [RatingController::class, 'update'])->name('rating');
     Route::get('/vehicles', [CustomerController::class, 'vehicles'])->name('vehicles');
     Route::get('/booking/create', [CustomerController::class, 'createBooking'])->name('booking.create');
     Route::post('/vehicles', [CustomerController::class, 'storeVehicle'])->name('vehicles.store');
@@ -83,6 +85,7 @@ Route::middleware('role:customer')->prefix('customer')->name('customer.')->group
 
 Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
     Route::post('/invoices/{invoice}/settlement', [InvoiceController::class, 'settle'])->name('settle');
+    Route::get('/ratings', [RatingController::class, 'index'])->name('ratings');
     Route::get('/motor-types', [AdminController::class, 'motorTypes'])->name('motorTypes');
     Route::patch('/motor-types/{motorType}', [AdminController::class, 'updateMotorType'])->name('motorTypes.update');
     Route::get('/wo/{serviceOrder}', [AdminController::class, 'workOrder'])->name('workOrder');
