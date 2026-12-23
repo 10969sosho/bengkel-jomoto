@@ -83,28 +83,38 @@
                         ];
                         $timelineComplete = collect($timelineStages)->where('done', true)->count();
                     @endphp
-                    <div class="mt-5">
-                        <div class="mb-2 flex justify-between text-[11px] font-bold text-slate-500"><span>Progress servis</span><span>{{ $order->progressPercent() }}%</span></div>
-                        <div class="h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow="{{ $order->progressPercent() }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress work order">
+@php($progressStages = collect($timelineStages)->filter(fn ($stage) => $stage['done'])->count())
+                    <div class="mt-5 rounded-2xl border border-slate-100 bg-slate-50/60 p-4 sm:p-5">
+                        <div class="mb-4 flex items-center justify-between gap-3">
+                            <p class="text-sm font-bold text-slate-900">Timeline Servis</p>
+                            <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">{{ $order->progressPercent() }}% selesai</span>
+                        </div>
+                        <div class="mb-5 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow="{{ $order->progressPercent() }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress work order">
                             <div class="h-full rounded-full bg-blue-800 transition-all" style="width: {{ $order->progressPercent() }}%"></div>
                         </div>
-                        <ol class="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3 xl:grid-cols-6" aria-label="Timeline work order">
+                        <ol class="ml-3 border-l-2 border-slate-200" aria-label="Tahapan work order">
                             @foreach($timelineStages as $index => $stage)
-                                @php($activeStage = $stage['done'] && $index === $timelineComplete - 1)
-                                <li class="flex min-w-0 items-start gap-2">
-                                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full {{ $stage['done'] ? 'bg-blue-800 text-white' : 'bg-slate-200 text-slate-500' }}" aria-label="{{ $stage['done'] ? 'Selesai' : 'Menunggu' }}">
+                                @php($activeStage = $stage['done'] && $index === $progressStages - 1)
+                                <li class="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 {{ $loop->last ? '' : 'pb-5' }}">
+                                    <span class="absolute -left-[13px] top-0 grid h-6 w-6 place-items-center rounded-full ring-4 ring-slate-50 {{ $stage['done'] ? 'bg-blue-800 text-white' : 'bg-white text-slate-400 ring-1 ring-slate-200' }}" aria-label="{{ $stage['done'] ? 'Selesai' : 'Menunggu' }}">
                                         @if($stage['done'])
-                                            <i data-lucide="check" class="h-4 w-4"></i>
+                                            <i data-lucide="check" class="h-3.5 w-3.5"></i>
                                         @else
-                                            <i data-lucide="circle" class="h-3 w-3"></i>
+                                            <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
                                         @endif
                                     </span>
-                                    <div class="min-w-0 pt-0.5">
-                                        <p class="text-xs font-bold {{ $activeStage ? 'text-blue-800' : 'text-slate-700' }}">{{ $stage['label'] }}</p>
-                                        @if($stage['date'])
-                                            <time datetime="{{ $stage['date']->toIso8601String() }}" class="mt-0.5 block text-[10px] text-slate-500">{{ $stage['date']->format('d M Y · H:i') }}</time>
-                                        @endif
+                                    <div class="min-w-0 pl-5">
+                                        <p class="text-sm font-semibold leading-6 {{ $activeStage ? 'text-blue-900' : ($stage['done'] ? 'text-slate-800' : 'text-slate-400') }}">{{ $stage['label'] }}</p>
                                     </div>
+                                    @if($stage['date'])
+                                        <time datetime="{{ $stage['date']->toIso8601String() }}" class="text-right text-[11px] leading-5 text-slate-500 sm:text-xs">{{ $stage['date']->format('d M Y') }}<span class="block">{{ $stage['date']->format('H:i') }}</span></time>
+                                    @else
+                                        <span class="text-right text-[11px] text-slate-400">Menunggu</span>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ol>
+                    </div>
                                 </li>
                             @endforeach
                         </ol>
