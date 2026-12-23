@@ -72,6 +72,43 @@
                         </div>
                     @endif
                     <p class="mt-1 max-w-2xl text-sm text-slate-500">“{{ $order->customer_complaint }}”</p>
+                    @php
+                        $timelineStages = [
+                            ['label' => 'Booking Servis', 'done' => true, 'date' => $order->created_at],
+                            ['label' => 'Pemeriksaan Awal', 'done' => in_array($order->status, ['inspected', 'waiting_approval', 'approved', 'working', 'completed', 'waiting_confirmation', 'confirmed', 'invoiced'], true), 'date' => $order->inspection?->created_at],
+                            ['label' => 'Estimasi Disetujui', 'done' => in_array($order->status, ['approved', 'working', 'completed', 'waiting_confirmation', 'confirmed', 'invoiced'], true), 'date' => $order->estimate_approved_at],
+                            ['label' => 'Pengerjaan Servis', 'done' => in_array($order->status, ['working', 'completed', 'waiting_confirmation', 'confirmed', 'invoiced'], true), 'date' => $order->actual_start],
+                            ['label' => 'Pengerjaan Selesai', 'done' => in_array($order->status, ['completed', 'waiting_confirmation', 'confirmed', 'invoiced'], true), 'date' => $order->actual_completion],
+                            ['label' => 'WO Selesai', 'done' => $order->status === 'invoiced', 'date' => $order->invoice?->created_at],
+                        ];
+                        $timelineComplete = collect($timelineStages)->where('done', true)->count();
+                    @endphp
+                    <div class="mt-5">
+                        <div class="mb-2 flex justify-between text-[11px] font-bold text-slate-500"><span>Progress servis</span><span>{{ $order->progressPercent() }}%</span></div>
+                        <div class="h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow="{{ $order->progressPercent() }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress work order">
+                            <div class="h-full rounded-full bg-blue-800 transition-all" style="width: {{ $order->progressPercent() }}%"></div>
+                        </div>
+                        <ol class="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3 xl:grid-cols-6" aria-label="Timeline work order">
+                            @foreach($timelineStages as $index => $stage)
+                                @php($activeStage = $stage['done'] && $index === $timelineComplete - 1)
+                                <li class="flex min-w-0 items-start gap-2">
+                                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full {{ $stage['done'] ? 'bg-blue-800 text-white' : 'bg-slate-200 text-slate-500' }}" aria-label="{{ $stage['done'] ? 'Selesai' : 'Menunggu' }}">
+                                        @if($stage['done'])
+                                            <i data-lucide="check" class="h-4 w-4"></i>
+                                        @else
+                                            <i data-lucide="circle" class="h-3 w-3"></i>
+                                        @endif
+                                    </span>
+                                    <div class="min-w-0 pt-0.5">
+                                        <p class="text-xs font-bold {{ $activeStage ? 'text-blue-800' : 'text-slate-700' }}">{{ $stage['label'] }}</p>
+                                        @if($stage['date'])
+                                            <time datetime="{{ $stage['date']->toIso8601String() }}" class="mt-0.5 block text-[10px] text-slate-500">{{ $stage['date']->format('d M Y · H:i') }}</time>
+                                        @endif
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ol>
+                    </div>
 
                     @if($order->requestedServiceLabels($pricelistNames) !== [])
                         <div class="mt-2 flex flex-wrap gap-1.5">
