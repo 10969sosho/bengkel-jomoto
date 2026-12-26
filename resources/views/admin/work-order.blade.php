@@ -4,6 +4,35 @@
 @section('content')
 <div class="mx-auto max-w-4xl space-y-4 text-sm">
     <a href="{{ route('admin.index') }}">‹ Daftar Work Order</a>
+    @if($order->administration_at)
+        <section class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+            <p class="font-bold">WO dibatalkan</p>
+            <p class="mt-1 whitespace-pre-line">Alasan: {{ $order->administration_reason }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ $order->administration_at }} · Admin #{{ $order->administration_user_id }}</p>
+            @if($order->released_claim_snapshot)<p class="mt-2">Hak klaim servis gratis dikembalikan.</p>@endif
+        </section>
+    @elseif($order->status !== 'cancelled')
+        <section class="space-y-3 rounded-2xl border border-red-200 bg-white p-5">
+            <h2 class="font-bold">Hapus atau batalkan WO</h2>
+            @if($order->invoice || $order->status === 'invoiced')
+                <p>WO sudah memiliki invoice. Penanganan invoice dan pembayaran perlu diselesaikan terlebih dahulu.</p>
+            @else
+                <form method="POST" class="space-y-3" onsubmit="return confirm('Lanjutkan tindakan untuk WO ini?')">
+                    @csrf
+                    <label class="block font-semibold" for="wo-reason">Alasan penghapusan atau pembatalan</label>
+                    <textarea id="wo-reason" name="reason" required minlength="5" maxlength="1000" class="w-full rounded-xl border border-slate-300 p-3" rows="3">{{ old('reason') }}</textarea>
+                    @error('reason')<p class="text-red-700">{{ $message }}</p>@enderror
+                    <p class="text-xs text-slate-600">Pembatalan menyimpan riwayat WO. Klaim servis gratis dikembalikan jika pekerjaan belum dimulai.</p>
+                    <div class="flex flex-wrap gap-3">
+                        <button formaction="{{ route('admin.workOrder.cancel', $order) }}" class="rounded-xl border border-red-600 px-4 py-3 font-bold text-red-700">Batalkan WO</button>
+                        @if($order->status === 'draft' && !$order->inspection && !$order->workLogs->count() && !$order->freeServiceClaim()->exists() && !$order->promo_voucher_id && !$order->serviceAdditions->count() && !$order->items->whereNotNull('global_key')->count())
+                            <button formaction="{{ route('admin.workOrder.destroy', $order) }}" name="_method" value="DELETE" class="rounded-xl bg-red-700 px-4 py-3 font-bold text-white">Hapus WO</button>
+                        @endif
+                    </div>
+                </form>
+            @endif
+        </section>
+    @endif
     <section class="space-y-3 rounded-2xl border bg-white p-5">
         <h2 class="text-lg font-bold">{{ $order->wo_number }} · {{ $order->statusLabel() }}</h2>
         @if($order->status === 'invoiced')

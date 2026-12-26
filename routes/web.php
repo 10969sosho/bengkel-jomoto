@@ -10,6 +10,7 @@ use App\Http\Controllers\RatingController;
 use App\Http\Controllers\SaController;
 use App\Http\Controllers\ServiceAdditionController;
 use App\Http\Controllers\TeknisiController;
+use App\Http\Controllers\WorkOrderAdministrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -88,6 +89,10 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
     Route::get('/ratings', [RatingController::class, 'index'])->name('ratings');
     Route::get('/motor-types', [AdminController::class, 'motorTypes'])->name('motorTypes');
     Route::patch('/motor-types/{motorType}', [AdminController::class, 'updateMotorType'])->name('motorTypes.update');
+    Route::get('/wo-arsip', [WorkOrderAdministrationController::class, 'archive'])->name('workOrder.archive');
+    Route::post('/wo-arsip/{serviceOrder}/restore', [WorkOrderAdministrationController::class, 'restore'])->name('workOrder.restore');
+    Route::delete('/wo/{serviceOrder}', [WorkOrderAdministrationController::class, 'destroy'])->name('workOrder.destroy');
+    Route::post('/wo/{serviceOrder}/cancel', [WorkOrderAdministrationController::class, 'cancel'])->name('workOrder.cancel');
     Route::get('/wo/{serviceOrder}', [AdminController::class, 'workOrder'])->name('workOrder');
     Route::get('/wo/{serviceOrder}/invoice', [AdminController::class, 'downloadInvoice'])->name('downloadInvoice');
     Route::get('/customers', [AdminController::class, 'customers'])->name('customers');
