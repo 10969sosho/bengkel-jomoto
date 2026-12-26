@@ -28,7 +28,8 @@ class WorkOrderAdministrationTest extends TestCase
         $url = route('admin.workOrder.destroy', $order);
         $this->actingAs($sa)->delete($url, ['reason' => 'Data duplikat'])->assertForbidden();
         $this->delete('/sa/wo/'.$order->id, ['reason' => 'Data duplikat'])->assertStatus(405);
-        $this->actingAs($admin)->delete($url, ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->actingAs($admin)->get(route('admin.workOrder', $order))->assertOk()->assertSee('Hapus WO')->assertSee('Batalkan WO');
+        $this->delete($url, ['reason' => ''])->assertSessionHasErrors('reason');
         $this->delete($url, ['reason' => 'Data duplikat'])->assertRedirect(route('admin.index'));
         $this->assertSoftDeleted('service_orders', ['id' => $order->id, 'administration_reason' => 'Data duplikat', 'administration_user_id' => $admin->id]);
         $this->get(route('admin.workOrder', $order))->assertNotFound();
