@@ -20,6 +20,16 @@ class WorkOrderAdministrationTest extends TestCase
         return ServiceOrder::create(['wo_number' => fake()->unique()->numerify('WO-########'), 'customer_id' => $customer->id, 'vehicle_id' => $vehicle->id, 'customer_complaint' => 'Servis', 'service_type' => 'regular', 'location_type' => 'onsite', 'status' => $status]);
     }
 
+    public function test_archived_numbers_are_reserved_for_the_month(): void
+    {
+        $this->freezeTime();
+        $order = $this->order();
+        $order->update(['wo_number' => 'WO-'.now()->format('ym').'-0008']);
+        $order->delete();
+
+        $this->assertSame('WO-'.now()->format('ym').'-0009', ServiceOrder::generateWoNumber());
+    }
+
     public function test_only_admin_can_archive_a_new_order_and_reason_is_required(): void
     {
         $order = $this->order();

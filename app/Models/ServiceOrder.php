@@ -411,7 +411,7 @@ class ServiceOrder extends Model
     public static function generateWoNumber(): string
     {
         $prefix = 'WO-'.now()->format('ym').'-';
-        $last = static::where('wo_number', 'like', $prefix.'%')
+        $last = static::withTrashed()->where('wo_number', 'like', $prefix.'%')
             ->orderByDesc('wo_number')
             ->value('wo_number');
 
@@ -433,7 +433,7 @@ class ServiceOrder extends Model
     public static function generateEstimateNumber(): string
     {
         $prefix = 'PW/'.now()->format('Y/m').'/';
-        $last = static::where('estimate_number', 'like', $prefix.'%')
+        $last = static::withTrashed()->where('estimate_number', 'like', $prefix.'%')
             ->orderByDesc('estimate_number')
             ->value('estimate_number');
 
@@ -445,7 +445,7 @@ class ServiceOrder extends Model
     public static function generateSpkNumber(): string
     {
         $prefix = 'SOJ/'.now()->format('Y/m').'/';
-        $last = static::where('spk_number', 'like', $prefix.'%')
+        $last = static::withTrashed()->where('spk_number', 'like', $prefix.'%')
             ->orderByDesc('spk_number')
             ->value('spk_number');
 
