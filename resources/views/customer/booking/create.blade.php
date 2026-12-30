@@ -51,11 +51,22 @@
                     <label class="mt-2 flex items-center gap-2"><input type="radio" name="service_choice" value="regular" @checked(!old('free_service'))> Servis Reguler</label>
                     <label id="free-choice" class="mt-2 flex items-center gap-2"><input type="radio" name="service_choice" value="free" @checked(old('free_service'))> Klaim Servis Gratis</label>
                     <input type="hidden" name="free_service" id="free-service" value="1" disabled>
+                    <label hidden id="local-model">Tipe motor
+                        <select name="local_type" disabled required class="w-full rounded-xl border p-2">
+                            <option value="">Pilih tipe motor</option>
+                            @foreach($types as $type)
+                                <option value="{{ $type->id }}" data-price="{{ $type->oil_price }}" @selected(old('local_type') == $type->id)>{{ $type->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label hidden id="local-purchase">Tanggal pembelian jika klaim berdasarkan usia
+                        <input type="date" disabled name="local_date" max="{{ now()->toDateString() }}" value="{{ old('local_date') }}" class="w-full rounded-xl border p-2">
+                    </label>
                     <label id="claim-selector" class="mt-3 block" hidden>Jenis klaim
                         <select name="claim_number" id="claim-number" disabled class="mt-1 w-full rounded-xl border p-2"></select>
                     </label>
                     <label id="oil-selector" class="mt-2 flex items-center gap-2" hidden><input type="checkbox" name="claim_oil" value="1" @checked(old('claim_oil')) disabled> Beli oli <span id="oil-price"></span></label>
-                    <p id="claim-note" class="mt-2 text-xs text-slate-600">Masukkan nomor rangka yang sama dengan data pembelian Jomoto Center pada data kendaraan.</p>
+                    <p id="claim-note" class="mt-2 text-xs text-slate-600">Pilih kendaraan untuk melihat klaim.</p>
                     @error('claim_number')<p class="text-red-700">{{ $message }}</p>@enderror
                 </div>
 
@@ -229,7 +240,13 @@
     const oilSelector = document.getElementById('oil-selector');
     const oilInput = oilSelector.querySelector('input');
     const promoCode = document.getElementById('promo-code');
+    const model = document.querySelector('[name="local_type"]');
+    const purchaseDate = document.querySelector('[name="local_date"]');
     const syncServiceMode = () => {
+        const info = purchases[bookingVehicle.value];
+        model.disabled = model.parentElement.hidden = !freeChoice.checked || !!info?.name;
+        purchaseDate.disabled = purchaseDate.parentElement.hidden = !freeChoice.checked || !!info?.date;
+        claimNumber.required = freeChoice.checked;
         freeService.disabled = !freeChoice.checked;
         claimNumber.disabled = !freeChoice.checked;
         promoCode.disabled = freeChoice.checked;
@@ -251,7 +268,9 @@
         const selected = claimNumber.value;
         const old = @js(old('claim_number'));
         const options = purchase ? [[1,1,1000],[2,3,3000],[3,6,6000]].filter(([number, months, distance]) => {
-            const [year, month, day] = purchase.date.split('-').map(Number);
+            const date = purchase.date || purchaseDate.value;
+            if (!date) return !purchase.used.includes(number) && km >= distance;
+            const [year, month, day] = date.split('-').map(Number);
             const endDay = new Date(year, month - 1 + months + 1, 0).getDate();
             const due = new Date(year, month - 1 + months, Math.min(day, endDay));
             return !purchase.used.includes(number) && (km >= distance || current >= due);
@@ -262,15 +281,18 @@
             claimNumber.add(option);
         });
         if ([...claimNumber.options].some(option => option.value === (selected || String(old)))) claimNumber.value = selected || String(old);
-        freeChoice.disabled = options.length === 0;
+        if (!options.length) claimNumber.add(new Option('Belum memenuhi usia atau kilometer', ''));
+        freeChoice.disabled = !purchase || purchase.used.length >= 3;
         if (freeChoice.disabled) regularChoice.checked = true;
-        document.getElementById('claim-note').textContent = purchase
-            ? (options.length ? `Motor ${purchase.name}. Jasa gratis, oli gratis pada servis pertama.` : 'Belum ada klaim yang tersedia atau semua klaim telah digunakan.')
-            : 'Motor belum terhubung dengan pembelian. Pastikan nomor rangka sesuai data Jomoto Center.';
-        document.getElementById('oil-price').textContent = purchase ? `Rp ${Number(purchase.oil_price).toLocaleString('id-ID')}` : '';
+        document.getElementById('claim-note').textContent = !purchase ? 'Pilih kendaraan.' : freeChoice.disabled ? 'Semua klaim sudah digunakan.' : options.length ? 'Jasa gratis. Oli gratis pada servis pertama.' : 'Isi tanggal pembelian atau kilometer. Batas klaim 1, 3, 6 bulan atau 1.000, 3.000, 6.000 km.';
+        const price = purchase?.oil_price ?? model.selectedOptions[0]?.dataset.price;
+        document.getElementById('oil-price').textContent = price != null ? 'Rp '+Number(price).toLocaleString('id-ID') : '';
         syncServiceMode();
     };
+    model.addEventListener('change', updateCoupon);
+    purchaseDate.addEventListener('change', updateCoupon);
     bookingVehicle.addEventListener('change', () => {
+        model.value = purchaseDate.value = '';
         bookingOdometer.value = bookingVehicle.selectedOptions[0]?.dataset.odometer || '';
         updateCoupon();
     });

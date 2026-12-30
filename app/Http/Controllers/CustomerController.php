@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\FreeServiceClaim;
+use App\Models\MotorType;
 use App\Models\PromoVoucher;
 use App\Models\ServiceOrder;
 use App\Models\ServicePricelist;
 use App\Models\Vehicle;
 use App\Services\FreeService;
 use App\Services\WhatsAppService;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,9 +75,9 @@ class CustomerController extends Controller
                 $purchase = app(FreeService::class)->purchase($vehicle);
                 if ($purchase) {
                     $purchases[$vehicle->id] = [
-                        'date' => $purchase['date']->format('Y-m-d'),
-                        'name' => $purchase['type']->name,
-                        'oil_price' => $purchase['type']->oil_price,
+                        'date' => $purchase['date']?->format('Y-m-d'),
+                        'name' => $purchase['type']?->name,
+                        'oil_price' => $purchase['type']?->oil_price,
                         'used' => app(FreeService::class)->usedNumbers($vehicle, $purchase['order_id']),
                     ];
                 }
@@ -84,7 +86,9 @@ class CustomerController extends Controller
             }
         }
 
-        return view('customer.booking.create', compact('vehicles', 'pricelists', 'purchases'));
+        $types = MotorType::orderBy('name')->get();
+
+        return view('customer.booking.create', compact('vehicles', 'pricelists', 'purchases', 'types'));
     }
 
     public function storeVehicle(Request $request): RedirectResponse
@@ -127,6 +131,8 @@ class CustomerController extends Controller
             'location_notes' => ['nullable', 'string', 'max:255'],
             'promo_code' => ['nullable', 'string', 'max:32', 'alpha_dash:ascii'],
             'free_service' => ['sometimes', 'accepted', 'prohibits:promo_code,requested_services'],
+            'local_type' => ['nullable', 'integer', 'exists:motor_types,id'],
+            'local_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'claim_number' => ['required_with:free_service', 'integer', 'between:1,3'],
             'claim_oil' => ['nullable', 'boolean'],
             'requested_services' => ['required_without_all:promo_code,free_service', 'prohibits:promo_code', 'array', 'min:1'],
@@ -154,8 +160,12 @@ class CustomerController extends Controller
                     $claimNumber = (int) $data['claim_number'];
                     $freeService = app(FreeService::class);
                     $purchase = $freeService->purchase($vehicle);
-                    if (! $purchase || ! in_array($claimNumber, $freeService->options($vehicle, $data['odometer']), true)) {
-                        throw ValidationException::withMessages(['claim_number' => 'Klaim belum tersedia atau sudah digunakan. Periksa nomor rangka dan data pembelian.']);
+                    $purchase['type'] ??= MotorType::find($data['local_type'] ?? null);
+                    if (! $purchase['date'] && ! empty($data['local_date'])) {
+                        $purchase['date'] = CarbonImmutable::parse($data['local_date']);
+                    }
+                    if (! $purchase['type'] || ! in_array($claimNumber, $freeService->options($vehicle, $data['odometer'], $purchase), true)) {
+                        throw ValidationException::withMessages(['claim_number' => 'Klaim belum tersedia atau sudah digunakan. Periksa tipe motor, usia dan kilometer.']);
                     }
                 }
                 $offsite = $data['location_type'] === 'offsite';

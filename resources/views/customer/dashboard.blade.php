@@ -54,7 +54,7 @@
     </h2>
 
     @forelse($active as $order)
-        @php($progress = $order->progressPercent())
+        @php $progress = $order->progressPercent(); @endphp
         <div class="mb-3 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-300 hover:shadow-md">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
@@ -81,9 +81,8 @@
                             ['label' => 'Pengerjaan Selesai', 'done' => in_array($order->status, ['completed', 'waiting_confirmation', 'confirmed', 'invoiced'], true), 'date' => $order->actual_completion],
                             ['label' => 'WO Selesai', 'done' => $order->status === 'invoiced', 'date' => $order->invoice?->created_at],
                         ];
-                        $timelineComplete = collect($timelineStages)->where('done', true)->count();
                     @endphp
-@php($progressStages = collect($timelineStages)->filter(fn ($stage) => $stage['done'])->count())
+                    @php($progressStages = collect($timelineStages)->filter(fn ($stage) => $stage['done'])->count())
                     <div class="mt-5 rounded-2xl border border-slate-100 bg-slate-50/60 p-4 sm:p-5">
                         <div class="mb-4 flex items-center justify-between gap-3">
                             <p class="text-sm font-bold text-slate-900">Timeline Servis</p>
@@ -111,10 +110,6 @@
                                     @else
                                         <span class="text-right text-[11px] text-slate-400">Menunggu</span>
                                     @endif
-                                </li>
-                            @endforeach
-                        </ol>
-                    </div>
                                 </li>
                             @endforeach
                         </ol>

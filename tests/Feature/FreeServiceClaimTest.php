@@ -53,6 +53,7 @@ class FreeServiceClaimTest extends TestCase
         Storage::fake('public');
         $request = ['vehicle_id' => $vehicle->id, 'odometer' => 500, 'free_service' => '1', 'claim_number' => 1, 'location_type' => 'onsite', 'customer_complaint' => 'Servis berkala', 'stnk_photo' => UploadedFile::fake()->image('stnk.jpg')];
         $this->actingAs($customer)->post(route('customer.orders.store'), $request)->assertRedirectToRoute('customer.index');
+        $this->get(route('customer.index'))->assertOk()->assertSee('Timeline Servis');
         $claim = FreeServiceClaim::sole();
         $this->assertSame(50000, (int) $claim->service_price);
         $this->assertSame(40000, (int) $claim->oil_price);
@@ -113,12 +114,17 @@ class FreeServiceClaimTest extends TestCase
         $this->assertSame('Jl. Mawar, Surabaya, Jawa Timur, 60111', $contacts[$customer->id]['address']);
     }
 
-    public function test_unmatched_or_unpaid_purchase_has_no_claim(): void
+    public function test_local_vehicle_can_claim_without_matching_purchase(): void
     {
         $this->centerSchema();
         $customer = User::factory()->create(['role' => 'customer', 'ecommerce_user_id' => 81]);
         $vehicle = $customer->vehicles()->create(['brand' => 'CF', 'model' => 'GRETA', 'plate_number' => 'L 999 AA', 'year' => 2026, 'fuel_type' => 'gasoline', 'last_odometer' => 0, 'chassis_number' => 'MATCH-123']);
         DB::connection('jomoto_main')->table('orders')->insert(['user_id' => 81, 'chassis_no' => 'MATCH-123', 'invoice_date' => now()->subYear()->toDateString(), 'payment_status' => 'unpaid']);
-        $this->assertSame([], app(FreeService::class)->options($vehicle, 9000));
+        $this->assertSame([1, 2, 3], app(FreeService::class)->options($vehicle, 9000));
+        Storage::fake('public');
+        $this->actingAs($customer)->get(route('customer.booking.create'))->assertOk();
+        $this->post(route('customer.orders.store'), ['vehicle_id' => $vehicle->id, 'odometer' => 1000, 'free_service' => '1', 'claim_number' => 1, 'location_type' => 'onsite', 'customer_complaint' => 'Servis berkala', 'stnk_photo' => UploadedFile::fake()->image('stnk.jpg')])->assertRedirectToRoute('customer.index');
+        $this->assertNull(FreeServiceClaim::sole()->center_order_id);
+        $this->assertSame([], app(FreeService::class)->options($vehicle, 1000));
     }
 }
