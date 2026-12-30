@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
+use App\Services\GlobalStock;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -52,6 +53,15 @@ class ServiceOrder extends Model
         'estimate_discount',
         'estimate_tax',
     ];
+
+    protected static function booted(): void
+    {
+        static::updated(function (self $order): void {
+            if ($order->wasChanged('status') && in_array($order->status, ['invoiced', 'cancelled'], true)) {
+                app(GlobalStock::class)->post($order, $order->status === 'cancelled');
+            }
+        });
+    }
 
     protected function casts(): array
     {

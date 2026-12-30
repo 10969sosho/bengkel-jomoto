@@ -9,6 +9,7 @@ class ServiceOrderItem extends Model
 {
     protected $fillable = [
         'service_order_id',
+        'global_key',
         'item_type',
         'item_name',
         'quantity',

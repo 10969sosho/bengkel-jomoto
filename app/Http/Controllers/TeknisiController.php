@@ -243,7 +243,11 @@ class TeknisiController extends Controller
             if (! empty($data['payment_method'])) {
                 $serviceOrder->loadMissing('items');
                 $invoice = $serviceOrder->invoice ?? Invoice::createFromOrder($serviceOrder);
-                $invoice->markPaid($data['payment_method']);
+                if ($invoice->grand_total === 0) {
+                    $invoice->closeFree();
+                } elseif ($data['payment_method'] === 'cash') {
+                    $invoice->markPaid('cash');
+                }
                 $serviceOrder->update(['status' => 'invoiced']);
             }
         });
@@ -253,6 +257,12 @@ class TeknisiController extends Controller
             'Pengerjaan sepeda motor Anda telah SELESAI oleh teknisi.'
         );
 
+        if (! empty($data['payment_method']) && $serviceOrder->invoice()->where('grand_total', 0)->exists()) {
+            return redirect()->route('teknisi.index')->with('success', 'Servis selesai. Invoice gratis ditutup tanpa pembayaran.');
+        }
+        if (($data['payment_method'] ?? null) === 'qris') {
+            return redirect()->route('invoices.qris', $serviceOrder->invoice()->firstOrFail());
+        }
         $message = ! empty($data['payment_method'])
             ? "{$serviceOrder->wo_number} selesai dan pembayaran {$data['payment_method']} tercatat."
             : "{$serviceOrder->wo_number} ditandai selesai. Menunggu pemeriksaan akhir SA dan konfirmasi customer.";

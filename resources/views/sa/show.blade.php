@@ -666,11 +666,13 @@
                             Grand total: <b>Rp {{ number_format($invoice->grand_total) }}</b> ·
                             Status:
                             <b class="rounded-full {{ $invoice->isPaid() ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white' }} px-2 py-0.5 text-[11px] uppercase">
-                                {{ $invoice->isPaid() ? 'Lunas' : 'Belum Bayar' }}
+                                {{ $invoice->grand_total===0 ? 'Gratis' : ($invoice->isPaid() ? 'Lunas' : 'Belum Bayar') }}
                             </b>
                         </p>
                     </div>
-                    @if($invoice->isPaid())
+                    @if($invoice->grand_total===0 && !$invoice->isPaid())
+                        @include('invoices.close-free')
+                    @elseif($invoice->isPaid())
                         <a href="{{ route('invoices.print', $invoice) }}"
                            class="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-purple-700 active:scale-[.98]">
                             <i data-lucide="printer" class="h-4 w-4"></i> Cetak Kwitansi
@@ -735,6 +737,7 @@
             'item_type' => $i->item_type,
             'category' => $i->category,
             'item_name' => $i->item_name,
+            'global_key' => $i->global_key,
             'action' => $i->service_action,
             'quantity' => $i->quantity,
             'unit_price' => $i->unit_price,
@@ -847,6 +850,18 @@
     }
 
     function sparepartCells(idx, item) {
+        if (item.global_key || !item.item_name) {
+            return `<td class="py-2 pr-2 align-top text-xs">GLOBAL</td>
+                <td class="py-2 pr-2 align-top">
+                    <input type="hidden" name="items[${idx}][item_name]" value="${escapeHtml(item.item_name || '')}">
+                    <input type="hidden" class="free-reason" name="items[${idx}][free_reason]" value="${escapeHtml(item.free_reason || '')}">
+                    <input type="search" class="global-search w-full rounded-lg border-slate-200 text-sm" placeholder="Cari nama, SKU atau merek">
+                    <select required name="items[${idx}][global_key]" class="global-stock w-full rounded-lg border-slate-200 text-sm">
+                        <option value="">Pilih item GLOBAL</option>
+                    </select>
+                    <div class="global-note text-xs text-slate-500" aria-live="polite"></div>
+                </td><td class="py-2 pr-2 align-top">-</td>`;
+        }
         return `
             <td class="py-2 pr-2 align-top text-center text-slate-400">-</td>
             <td class="py-2 pr-2 align-top">
@@ -916,6 +931,7 @@
 
         body.appendChild(tr);
         initRowTs(tr);
+        if (tr.querySelector('.global-stock')) initGlobalStock(tr,item);
 
         if (item.is_free) {
             const reason = tr.querySelector('.free-reason');
@@ -995,6 +1011,55 @@
         recalc();
     }
 
+    function initGlobalStock(tr,item) {
+        const search=tr.querySelector('.global-search');
+        const select=tr.querySelector('.global-stock');
+        const note=tr.querySelector('.global-note');
+        const price=tr.querySelector('[name$="[unit_price]"]');
+        const name=tr.querySelector('[name$="[item_name]"]');
+        const qty=tr.querySelector('[name$="[quantity]"]');
+        price.readOnly=true;
+        let timer, seq=0;
+        const reset=()=>{select.length=1;name.value='';price.value=0;qty.removeAttribute('max');recalc()};
+        async function load(key='') {
+            const current=++seq;
+            note.textContent='Memuat stok…';
+            try {
+                const url=new URL(@js(route('sa.stock')));
+                url.searchParams.set('q',search.value);
+                if(key)url.searchParams.set('key',key);
+                const res=await fetch(url,{headers:{Accept:'application/json'}});
+                if(!res.ok)throw Error();
+                const rows=await res.json();
+                if(current!==seq)return;
+                select.length=1;
+                for(const row of rows){
+                    const opt=new Option(row.name+' · '+row.sku+' · '+rupiah(row.price)+' · stok '+row.stock,row.key);
+                    opt.disabled=row.stock<1;
+                    opt.product=row;
+                    select.add(opt);
+                }
+                note.textContent=rows.length?'':'Barang tidak ditemukan.';
+                if(key){
+                    select.value=key;
+                    if(!select.selectedOptions[0]?.product?.stock){reset();note.textContent='Stok tidak tersedia. Pilih ulang.'}
+                    else select.dispatchEvent(new Event('change'));
+                }
+            }catch{if(current===seq)note.textContent='Gagal memuat stok. Coba cari kembali.'}
+        }
+        select.addEventListener('change',()=>{
+            const row=select.selectedOptions[0]?.product;
+            name.value=row?.name||'';
+            price.value=row?.price||0;
+            qty.max=row?.stock||0;
+            note.textContent=row?'Stok '+row.stock+' '+row.unit+' · '+rupiah(row.price):'';
+            recalc();
+        });
+        search.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});
+        search.addEventListener('input',()=>{seq++;clearTimeout(timer);reset();timer=setTimeout(()=>load(),250)});
+        load(item.global_key);
+    }
+
     function reindex() {
         [...body.children].forEach((tr, i) => {
             const noEl = tr.querySelector('.row-no');
@@ -1006,6 +1071,8 @@
             tr.querySelector('[name$="[discount]"]').name = `items[${i}][discount]`;
             tr.querySelector('[name$="[is_free]"]').name = `items[${i}][is_free]`;
             tr.querySelector('.free-reason').name = `items[${i}][free_reason]`;
+            const globalSelect=tr.querySelector('.global-stock');
+            if(globalSelect)globalSelect.name=`items[${i}][global_key]`;
             const catEl = tr.querySelector('[name*="[category]"]'); if (catEl) catEl.name = 'items[' + i + '][category]';
             const actEl = tr.querySelector('[name*="[service_action]"]'); if (actEl) actEl.name = 'items[' + i + '][service_action]';
         });

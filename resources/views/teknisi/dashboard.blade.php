@@ -220,7 +220,7 @@
                     @if($order->location_type === 'offsite' && ! $order->serviceAdditions->contains('status', 'completed'))
                         <div class="mt-3 flex flex-wrap gap-2">
                             <button name="payment_method" value="" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700">Selesai Tanpa Pembayaran</button>
-                            <button name="payment_method" value="qris" class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-lime-300">Selesai &amp; Terima QRIS</button>
+                            <button name="payment_method" value="qris" class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-lime-300">Selesai &amp; Tampilkan QRIS</button>
                             <button name="payment_method" value="cash" class="rounded-xl bg-lime-300 px-4 py-2.5 text-sm font-bold text-black">Selesai &amp; Terima Cash</button>
                         </div>
                     @else

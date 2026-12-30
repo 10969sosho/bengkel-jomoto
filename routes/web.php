@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GlobalStockController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PromoVoucherController;
 use App\Http\Controllers\RatingController;
@@ -29,6 +30,7 @@ Route::get('/', fn () => redirect()->route('dashboard'));
 Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
 Route::middleware('role:sa')->prefix('sa')->name('sa.')->group(function () {
+    Route::get('/stok', [GlobalStockController::class, 'index'])->name('stock');
     Route::get('/', [SaController::class, 'index'])->name('index');
     Route::get('/wo/create', [SaController::class, 'create'])->name('create');
     Route::post('/wo', [SaController::class, 'store'])->name('store');
@@ -98,6 +100,7 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
     Route::get('/customers', [AdminController::class, 'customers'])->name('customers');
     Route::get('/customers/{customer}', [AdminController::class, 'customer'])->name('customer');
     Route::patch('/customers/{customer}', [AdminController::class, 'updateContact'])->name('customer.update');
+    Route::get('/stok', [GlobalStockController::class, 'index'])->name('stock');
     Route::get('/', [AdminController::class, 'index'])->name('index');
     Route::get('/promo', [PromoVoucherController::class, 'index'])->name('promo.index');
     Route::post('/promo', [PromoVoucherController::class, 'store'])->name('promo.store');

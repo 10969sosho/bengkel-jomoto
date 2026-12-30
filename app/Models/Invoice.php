@@ -112,6 +112,10 @@ class Invoice extends Model
 
     public function paymentMethodLabel(): string
     {
+        if ($this->grand_total === 0) {
+            return 'Gratis';
+        }
+
         return strtoupper($this->payment_method ?? '-');
     }
 

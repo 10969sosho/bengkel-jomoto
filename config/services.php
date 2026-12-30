@@ -36,6 +36,7 @@ return [
     ],
 
     'jomoto_api' => [
+        'odometer_coupons' => env('JOMOTO_API_ODOMETER_COUPONS', false),
         'key' => env('API_KEY'),
         'demo_key' => env('API_DEMO_KEY', 'demo-erp-jomoto-token'),
     ],

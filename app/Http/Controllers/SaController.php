@@ -13,6 +13,7 @@ use App\Models\SubMaterialCatalog;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\CenterCustomerData;
+use App\Services\GlobalStock;
 use App\Services\JomotoCustomerSyncService;
 use App\Services\WhatsAppService;
 use Illuminate\Http\JsonResponse;
@@ -347,6 +348,7 @@ class SaController extends Controller
             'estimate_tax' => ['nullable', 'numeric', 'min:0'],
             'items' => ($serviceOrder->promo_voucher_id || $serviceOrder->freeServiceClaim()->exists()) ? ['sometimes', 'array'] : ['required', 'array', 'min:1'],
             'items.*.item_type' => ['required', 'in:service,sparepart,sub_material'],
+            'items.*.global_key' => ['nullable', 'string', 'max:320'],
             'items.*.item_name' => ['required', 'string', 'max:255'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
             'items.*.unit_price' => ['required', 'integer', 'min:0'],
@@ -363,6 +365,7 @@ class SaController extends Controller
                 return null;
             }
 
+            $data['items'] = app(GlobalStock::class)->validateItems($data['items'] ?? []);
             $serviceOrder->items()->where(fn ($query) => $query
                 ->whereNull('category')->orWhereNotIn('category', [PromoVoucher::ITEM_CATEGORY, 'Klaim Servis Gratis']))
                 ->delete();
@@ -384,6 +387,7 @@ class SaController extends Controller
                 $serviceOrder->items()->create([
                     'item_type' => $item['item_type'],
                     'item_name' => $item['item_name'],
+                    'global_key' => $item['global_key'] ?? null,
                     'quantity' => $qty,
                     'unit_price' => $unitPrice,
                     'discount' => $discount,

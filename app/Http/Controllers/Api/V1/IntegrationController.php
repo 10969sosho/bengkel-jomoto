@@ -87,7 +87,9 @@ class IntegrationController extends Controller
         }
 
         $vehicle->update(['last_odometer' => $data['odometer']]);
-        $coupon = ServiceOrder::couponForOdometer($vehicle, (int) $data['odometer']);
+        $coupon = config('services.jomoto_api.odometer_coupons')
+            ? ServiceOrder::couponForOdometer($vehicle, (int) $data['odometer'])
+            : null;
         $offsite = $data['location_type'] === 'offsite';
         $order = ServiceOrder::create([
             'wo_number' => ServiceOrder::generateWoNumber(),

@@ -14,6 +14,52 @@ class InspectionUploadTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_assigned_technician_can_see_all_service_advisor_checkin_photos(): void
+    {
+        $disk = Storage::fake('public');
+        $advisor = User::factory()->create(['role' => 'sa']);
+        $technician = User::factory()->create(['role' => 'teknisi']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $vehicle = $customer->vehicles()->create([
+            'brand' => 'Honda',
+            'model' => 'Beat',
+            'plate_number' => 'L 1234 QA',
+            'year' => 2024,
+            'fuel_type' => 'gasoline',
+            'last_odometer' => 1000,
+        ]);
+
+        $response = $this->actingAs($advisor)->post(route('sa.checkin.store'), [
+            'customer_id' => $customer->id,
+            'vehicle_id' => $vehicle->id,
+            'technician_id' => $technician->id,
+            'location_type' => 'onsite',
+            'odometer' => 1200,
+            'fuel_level' => '1/2',
+            'customer_complaint' => 'Cek kondisi motor',
+            'odometer_photo' => UploadedFile::fake()->image('odometer.jpg'),
+            'fuel_photo' => UploadedFile::fake()->image('fuel.png'),
+            'exterior_photos' => [
+                UploadedFile::fake()->image('front.jpg'),
+                UploadedFile::fake()->image('rear.jpg'),
+            ],
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $order = ServiceOrder::sole();
+        $response->assertRedirectToRoute('sa.show', $order);
+        $inspection = $order->inspection;
+        $this->assertModelExists($inspection);
+        $this->assertCount(2, $inspection->exterior_photos);
+        $view = $this->actingAs($technician)->get(route('teknisi.inspect', $order))
+            ->assertOk()->assertSee('Foto Check-in SA');
+
+        foreach ([$inspection->odometer_photo, $inspection->fuel_photo, ...$inspection->exterior_photos] as $path) {
+            $disk->assertExists($path);
+            $view->assertSee($disk->url($path));
+        }
+    }
+
     public function test_technician_uploads_before_and_after_inspection_photos(): void
     {
         Storage::fake('public');

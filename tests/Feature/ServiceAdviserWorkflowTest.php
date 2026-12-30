@@ -148,6 +148,25 @@ class ServiceAdviserWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_free_invoice_does_not_offer_payment(): void
+    {
+        $invoice = $this->invoice();
+        $invoice->serviceOrder->items()->update(['is_free' => true, 'subtotal' => 0]);
+        $invoice->update(['grand_total' => 0]);
+        $this->actingAs($this->user('Kasir', 'sa'));
+        $this->get(route('invoices.qris', $invoice))->assertOk()->assertSee('Tidak ada tagihan')->assertSee('Gratis')->assertDontSee('Buat QRIS')->assertDontSee('Cek status');
+        $this->postJson(route('invoices.qris', $invoice), ['generate' => true])->assertStatus(422);
+        $this->get(route('sa.payments.index'))->assertSee('TANPA TAGIHAN')->assertDontSee('Buka QRIS OCBC');
+        $this->get(route('invoices.print', $invoice))->assertSee('Tanpa tagihan');
+        $this->assertDatabaseCount('workshop_qrs', 0);
+        $this->post(route('invoices.close-free', $invoice))->assertRedirect();
+        $this->assertTrue($invoice->refresh()->isPaid());
+        $this->assertNull($invoice->payment_method);
+        $this->get(route('invoices.qris', $invoice))->assertSee('Invoice ditutup')->assertDontSee('Tutup Invoice Gratis');
+        $invoice->serviceOrder->items()->update(['is_free' => true, 'subtotal' => 0]);
+        $this->assertTrue(Invoice::createFromOrder($invoice->serviceOrder)->isPaid());
+    }
+
     public function test_qris_requires_verified_bank_payment(): void
     {
         $invoice = $this->invoice();

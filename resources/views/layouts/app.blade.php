@@ -109,6 +109,7 @@
                 ['text' => 'Kelola User & Role', 'route' => 'admin.users', 'icon' => 'user-cog'],
                 ['text' => 'Voucher Promo', 'route' => 'admin.promo.index', 'icon' => 'ticket'],
                 ['text' => 'Pricelist Jasa', 'route' => 'admin.pricelist', 'icon' => 'tags'],
+                ['text' => 'Stok Barang', 'route' => 'admin.stock', 'icon' => 'boxes'],
                 ['text' => 'Sub Material', 'route' => 'admin.subMaterials', 'icon' => 'package'],
                 ['text' => 'Performa Teknisi', 'route' => 'admin.index', 'anchor' => 'performa', 'icon' => 'chart-no-axes-column-increasing'],
                 ['text' => 'Laporan Pendapatan', 'route' => 'admin.reports', 'icon' => 'chart-no-axes-combined'],
